@@ -1,1 +1,3152 @@
-x
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#16425b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>NgampasFlow — Lembar Kerja & Asisten Chat Laporan Perjalanan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style id="offline-fallback-css">
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+    }
+    .gemini-gradient {
+      background: linear-gradient(135deg, #1d4ed8 0%, #4f46e5 50%, #7c3aed 100%);
+    }
+    .gemini-text-gradient {
+      background: linear-gradient(135deg, #1d4ed8 0%, #7c3aed 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .typing-dot {
+      animation: typingBounce 1.2s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: scale(0.7); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .print-full { width: 100% !important; max-width: 100% !important; grid-column: span 12 / span 12 !important; }
+      .tab-content:not(#tab-pengaturan) { display: block !important; border-top: 1px solid #e2e8f0; }
+      .shadow-sm, .shadow-md, .shadow-lg { box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl gemini-gradient flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">NgampasFlow</h1>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Mode Chat Perintah
+            </span>
+            <span id="network-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200" title="Data tersimpan otomatis di perangkat (mendukung Offline & Online)">
+              <span id="network-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              <span id="network-text">Online • Offline Siap</span>
+            </span>
+          </div>
+          <p id="header-trip-subtitle" class="text-xs text-slate-500 truncate">
+            Bawang Goreng • Duri – Ujung Tanjung • Kamis, 3 Desember 2026 • Tim: Aziz & Asep
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Mobile View Switcher -->
+        <div class="flex lg:hidden bg-slate-100 p-1 rounded-lg border border-slate-200">
+          <button id="mobile-tab-chat" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-indigo-700 shadow-sm transition">
+            Input Data
+          </button>
+          <button id="mobile-tab-sheet" class="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+            Lembar Kerja
+          </button>
+        </div>
+
+        <button id="btn-load-sample" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition" title="Muat ulang contoh data PDF 3 Des 2026">
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Contoh PDF</span>
+        </button>
+        <button id="btn-new-trip" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition" title="Kosongkan transaksi untuk perjalanan baru">
+          <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+          <span>Perjalanan Baru</span>
+        </button>
+        <button id="btn-open-archive" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition" title="Lihat dan kelola Arsip Laporan Perjalanan">
+          <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+          <span>Arsip (<span id="archive-count">0</span>)</span>
+        </button>
+        <button id="btn-export-csv" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition" title="Unduh CSV laporan">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">CSV</span>
+        </button>
+        <button id="btn-open-pdf-modal" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition" title="Unduh Laporan PDF atau Arsip Kantor PDF">
+          <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+          <span>Unduh PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 sm:py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- LEFT COLUMN: INPUT PANEL (CHAT / MANUAL) (5 cols on lg) -->
+      <section id="panel-chat" class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[calc(100vh-7.5rem)] min-h-[560px] overflow-hidden no-print">
+        <!-- Input Mode Header -->
+        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+          <div class="flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl">
+            <button id="mode-btn-chat" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-indigo-700 shadow-sm transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Chat Perintah</span>
+            </button>
+            <button id="mode-btn-manual" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+              <i data-lucide="clipboard-edit" class="w-3.5 h-3.5"></i>
+              <span>Input Manual</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button id="btn-clear-chat" class="text-xs font-medium text-slate-500 hover:text-slate-800 inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100 transition" title="Bersihkan riwayat chat (data tabel tetap aman)">
+              <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Bersihkan</span>
+            </button>
+            <button id="btn-help-commands" class="text-xs font-medium text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-indigo-50 transition">
+              <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+              <span>Format</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- MODE 1: GEMINI CHAT VIEW -->
+        <div id="input-view-chat" class="flex-1 flex flex-col min-h-0 relative">
+          <!-- Chat Messages Stream -->
+          <div id="chat-messages" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4 bg-gradient-to-b from-slate-50/40 to-white">
+            <!-- Messages rendered dynamically -->
+          </div>
+
+          <!-- Smart Auto-Complete Suggestions Popup (Gemini Style) -->
+          <div id="chat-suggestions" class="hidden mx-3 mb-1.5 bg-white border border-indigo-200 rounded-xl shadow-md overflow-hidden divide-y divide-slate-100 z-20"></div>
+
+          <!-- Quick Command Chips -->
+          <div class="px-3 pt-2.5 pb-1.5 border-t border-slate-100 bg-slate-50/60 flex items-center gap-1.5 overflow-x-auto custom-scroll">
+            <span class="text-[11px] font-medium text-slate-400 shrink-0 mr-1">Coba:</span>
+            <button data-prompt="Jual ke Toko Berkah 4 pcs cash" class="quick-chip shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 text-slate-600 transition">
+              + Jual Cash
+            </button>
+            <button data-prompt="Toko Maju 5 pcs belum bayar" class="quick-chip shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-amber-300 hover:text-amber-700 text-slate-600 transition">
+              + Jual BB
+            </button>
+            <button data-prompt="Isi bensin 100rb kantor" class="quick-chip shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-rose-300 hover:text-rose-700 text-slate-600 transition">
+              + Biaya Kantor
+            </button>
+            <button data-prompt="Makan siang 45rb bersama" class="quick-chip shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-rose-300 hover:text-rose-700 text-slate-600 transition">
+              + Biaya Bersama
+            </button>
+            <button data-prompt="Bayar hutang Toko Maju 500rb cash" class="quick-chip shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-emerald-300 hover:text-emerald-700 text-slate-600 transition">
+              + Bayar Hutang
+            </button>
+            <button data-prompt="Simpan ke arsip" class="quick-chip shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 text-slate-600 transition">
+              Simpan Arsip
+            </button>
+            <button data-prompt="Berapa setoran kantor dan gaji tim?" class="quick-chip shrink-0 text-[11px] font-medium px-2.5 py-1 rounded-full bg-white border border-slate-200 hover:border-indigo-300 hover:text-indigo-700 text-slate-600 transition">
+              Cek Rekap
+            </button>
+          </div>
+
+          <!-- Gemini-style Input Bar -->
+          <div class="p-3 bg-white border-t border-slate-200">
+            <form id="chat-form" class="relative flex items-end gap-2 bg-slate-50 border border-slate-300 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-100 rounded-2xl px-3.5 py-2.5 transition">
+              <textarea
+                id="chat-input"
+                rows="1"
+                placeholder="Tanya Gemini / ketik perintah: &quot;Jual ke Toko Maju 5 pcs cash&quot;, &quot;Simpan arsip&quot;, &quot;Unduh PDF&quot;..."
+                class="flex-1 bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none resize-none max-h-32 leading-relaxed"
+              ></textarea>
+              <button
+                type="submit"
+                id="btn-send-chat"
+                class="w-9 h-9 rounded-xl gemini-gradient text-white flex items-center justify-center shrink-0 hover:opacity-95 active:scale-95 transition shadow-sm"
+                title="Kirim perintah (Enter)"
+              >
+                <i data-lucide="send-horizontal" class="w-4 h-4"></i>
+              </button>
+            </form>
+            <p class="text-[10px] text-slate-400 mt-1.5 px-1 flex justify-between">
+              <span>Enter kirim • ↑ riwayat perintah • Shift+Enter baris baru</span>
+              <span>Offline & Online • PDF & Arsip</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- MODE 2: MANUAL WORKSHEET INPUT VIEW -->
+        <div id="input-view-manual" class="hidden flex-1 flex flex-col min-h-0">
+          <!-- Manual Sub-Tabs -->
+          <div class="px-4 pt-3 pb-2 border-b border-slate-100 flex items-center gap-1.5 bg-white">
+            <button data-manual-tab="sale" class="manual-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 transition">
+              + Penjualan
+            </button>
+            <button data-manual-tab="expense" class="manual-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 border border-transparent transition">
+              + Pengeluaran
+            </button>
+            <button data-manual-tab="debt" class="manual-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 border border-transparent transition">
+              + Bayar Hutang
+            </button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+            <!-- Manual Form: Penjualan -->
+            <form id="manual-form-sale" class="manual-form space-y-3.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Pembeli / Nama Toko</label>
+                <input id="man-sale-pembeli" type="text" required placeholder="Contoh: Toko Berkah / Kak Velin" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Qty (pcs)</label>
+                  <input id="man-sale-qty" type="number" min="1" value="1" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Metode Bayar</label>
+                  <select id="man-sale-bayar" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-indigo-500">
+                    <option value="Cash">Cash (Tunai)</option>
+                    <option value="TF">TF (Transfer)</option>
+                    <option value="BB">BB (Belum Bayar)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Modal (Rp/pcs)</label>
+                  <input id="man-sale-modal" type="number" min="0" step="1000" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Jual (Rp/pcs)</label>
+                  <input id="man-sale-jual" type="number" min="0" step="1000" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+              <div id="man-sale-preview" class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                <span class="text-slate-600">Estimasi Total Jual & Laba:</span>
+                <span class="font-bold text-slate-900">Rp200.000 (Laba Rp20.000)</span>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
+                Simpan ke Tabel Penjualan
+              </button>
+            </form>
+
+            <!-- Manual Form: Pengeluaran -->
+            <form id="manual-form-expense" class="manual-form hidden space-y-3.5">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal</label>
+                  <input id="man-exp-tanggal" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+                  <select id="man-exp-kategori" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-indigo-500">
+                    <option value="BBM & Transportasi">BBM & Transportasi</option>
+                    <option value="Makan & Minum">Makan & Minum</option>
+                    <option value="Lain-lain">Lain-lain</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan Pengeluaran</label>
+                <input id="man-exp-ket" type="text" required placeholder="Contoh: Isi minyak pertama / Makan siang" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Ditanggung Oleh</label>
+                  <select id="man-exp-payer" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-indigo-500">
+                    <option value="Bersama">Bersama (Potong Untung)</option>
+                    <option value="Kantor">Kantor / Titipan</option>
+                    <option value="Pribadi1">Pribadi Anggota 1</option>
+                    <option value="Pribadi2">Pribadi Anggota 2</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah (Rp)</label>
+                  <input id="man-exp-jumlah" type="number" min="0" step="500" required placeholder="50000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-sm">
+                Simpan ke Tabel Pengeluaran
+              </button>
+            </form>
+
+            <!-- Manual Form: Bayar Hutang -->
+            <form id="manual-form-debt" class="manual-form hidden space-y-3.5">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal</label>
+                  <input id="man-debt-tanggal" type="date" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Metode Pembayaran</label>
+                  <select id="man-debt-metode" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:border-indigo-500">
+                    <option value="Cash">Cash (Masuk Kas)</option>
+                    <option value="TF">TF (Transfer)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Toko / Pembeli</label>
+                <input id="man-debt-toko" type="text" required placeholder="Contoh: Darul / Abang Pelita" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan</label>
+                <input id="man-debt-ket" type="text" value="Pelunasan hutang" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah Bayar (Rp)</label>
+                <input id="man-debt-jumlah" type="number" min="0" step="1000" required placeholder="500000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm">
+                Simpan ke Tabel Bayar Hutang
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: LIVE WORKSHEET & REPORT (7 cols on lg) -->
+      <section id="panel-worksheet" class="hidden lg:block lg:col-span-7 space-y-5 print-full">
+
+        <!-- Banner Header (PDF Style) -->
+        <div class="rounded-2xl bg-[#16425b] text-white p-5 shadow-sm">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-[11px] uppercase tracking-wider text-sky-200 font-semibold">Laporan Perjalanan Ngampas</p>
+              <h2 id="banner-title" class="text-lg sm:text-xl font-extrabold tracking-tight mt-0.5">
+                LAPORAN PERJALANAN NGAMPAS — BAWANG GORENG
+              </h2>
+              <p id="banner-meta" class="text-xs sm:text-sm text-sky-100 mt-1">
+                Rute: Duri – Ujung Tanjung | Tanggal: Kamis, 3 Desember 2026 | Tim: Aziz & Asep
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-quick-save-archive" class="no-print inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold transition" title="Simpan snapshot laporan ini ke Arsip">
+                <i data-lucide="bookmark-plus" class="w-3.5 h-3.5 text-sky-200"></i>
+                <span>Simpan Arsip</span>
+              </button>
+              <span id="badge-stok-sisa" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold">
+                <i data-lucide="package" class="w-3.5 h-3.5 text-sky-200"></i>
+                <span>Sisa Stok: 71 pcs</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Top KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Total Omzet Penjualan</p>
+            <p id="kpi-omzet" class="text-xl font-extrabold text-[#16425b] mt-1">Rp13.785.000</p>
+            <p id="kpi-omzet-sub" class="text-[11px] text-slate-500 mt-1">69 pcs terjual (sisa 71 pcs)</p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Gaji Bersih Tim (50:50)</p>
+            <p id="kpi-gaji" class="text-xl font-extrabold text-emerald-700 mt-1">Rp1.106.000</p>
+            <p id="kpi-gaji-sub" class="text-[11px] text-slate-500 mt-1">Aziz Rp553rb • Asep Rp553rb</p>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Sisa Cash di Tangan</p>
+            <p id="kpi-cash" class="text-xl font-extrabold text-slate-900 mt-1">Rp13.886.000</p>
+            <p id="kpi-cash-sub" class="text-[11px] text-slate-500 mt-1">Sebelum ambil gaji tim</p>
+          </div>
+          <div class="bg-white rounded-xl border border-indigo-200 bg-indigo-50/30 p-4 shadow-sm">
+            <p class="text-xs font-semibold text-indigo-700">Setoran Wajib ke Kantor</p>
+            <p id="kpi-setor" class="text-xl font-extrabold text-indigo-900 mt-1">Rp12.780.000</p>
+            <p id="kpi-setor-sub" class="text-[11px] text-indigo-600 mt-1">Cash bersih setelah gaji</p>
+          </div>
+        </div>
+
+        <!-- Worksheet Sub-Tabs -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="border-b border-slate-200 px-4 pt-3 flex items-center gap-1 overflow-x-auto custom-scroll no-print">
+            <button data-tab="ringkasan" class="ws-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-indigo-600 text-indigo-700 bg-indigo-50/40 whitespace-nowrap">
+              Ringkasan & Grafik
+            </button>
+            <button data-tab="penjualan" class="ws-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap">
+              Penjualan (<span id="count-penjualan">18</span>)
+            </button>
+            <button data-tab="pengeluaran" class="ws-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap">
+              Pengeluaran (<span id="count-pengeluaran">10</span>)
+            </button>
+            <button data-tab="hutang" class="ws-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap">
+              Bayar Hutang (<span id="count-hutang">3</span>)
+            </button>
+            <button data-tab="pengaturan" class="ws-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-600 hover:text-slate-900 whitespace-nowrap">
+              Parameter Trip
+            </button>
+          </div>
+
+          <!-- TAB 1: RINGKASAN & GRAFIK -->
+          <div id="tab-ringkasan" class="tab-content p-4 sm:p-5 space-y-5">
+            <!-- 4 Summary Panels matching PDF Page 1 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <div class="bg-[#16425b] text-white px-3.5 py-2 text-xs font-bold">
+                  1. Parameter Perjalanan
+                </div>
+                <div class="divide-y divide-slate-100 text-xs" id="summary-params"></div>
+              </div>
+
+              <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <div class="bg-[#16425b] text-white px-3.5 py-2 text-xs font-bold">
+                  2. Perhitungan Gaji (Keuntungan)
+                </div>
+                <div class="divide-y divide-slate-100 text-xs" id="summary-salary"></div>
+              </div>
+
+              <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <div class="bg-[#16425b] text-white px-3.5 py-2 text-xs font-bold">
+                  3. Ringkasan Pengeluaran (4 Beban)
+                </div>
+                <div class="divide-y divide-slate-100 text-xs" id="summary-expenses"></div>
+              </div>
+
+              <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <div class="bg-[#16425b] text-white px-3.5 py-2 text-xs font-bold">
+                  4. Ringkasan Cash & Setoran Kantor
+                </div>
+                <div class="divide-y divide-slate-100 text-xs" id="summary-cash"></div>
+              </div>
+            </div>
+
+            <!-- 5. Metode Bayar Table -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+              <div class="bg-[#16425b] text-white px-3.5 py-2 text-xs font-bold flex items-center justify-between">
+                <span>5. Ringkasan Penjualan per Metode Bayar</span>
+                <span id="summary-margin-badge" class="text-[11px] font-medium text-sky-200">Margin kotor: 9,9%</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                  <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                    <tr>
+                      <th class="px-3.5 py-2.5 font-semibold">Metode Bayar</th>
+                      <th class="px-3.5 py-2.5 font-semibold text-right">Transaksi</th>
+                      <th class="px-3.5 py-2.5 font-semibold text-right">Qty (pcs)</th>
+                      <th class="px-3.5 py-2.5 font-semibold text-right">Total Penjualan</th>
+                      <th class="px-3.5 py-2.5 font-semibold text-right">% Omzet</th>
+                      <th class="px-3.5 py-2.5 font-semibold">Keterangan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="summary-payment-methods" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Financial Chart -->
+            <div class="border border-slate-200 rounded-xl p-4">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-bold text-slate-800">Ringkasan Metrik Finansial Perjalanan Ngampas (Rp)</h3>
+              </div>
+              <div id="chart-wrapper" class="relative h-64">
+                <canvas id="financial-chart"></canvas>
+              </div>
+              <p class="text-[11px] text-slate-500 text-center mt-2">Perbandingan Omzet Penjualan, Total Modal Barang, Pengeluaran Kas, dan Keuntungan Bersih Tim.</p>
+            </div>
+
+            <!-- 9. Ringkasan Keseluruhan & Catatan -->
+            <div class="border border-slate-200 rounded-xl overflow-hidden">
+              <div class="bg-[#16425b] text-white px-4 py-2.5 text-xs font-bold flex items-center justify-between gap-2">
+                <span id="sec9-title">9. Ringkasan Keseluruhan & Catatan untuk Kantor, Aziz, dan Asep</span>
+              </div>
+              <div class="p-4 bg-slate-50/70 border-l-4 border-[#16425b] space-y-3">
+                <p id="sec9-subtitle" class="text-xs text-slate-600"></p>
+                <ul id="sec9-bullets" class="space-y-2 text-xs text-slate-700 list-disc pl-4 leading-relaxed"></ul>
+                <div class="pt-2 border-t border-slate-200/80">
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <label for="trip-custom-notes" class="text-[11px] font-bold text-slate-700">Catatan Tambahan Perjalanan (bisa edit langsung atau via chat "Catat: ...")</label>
+                  </div>
+                  <textarea id="trip-custom-notes" rows="2" placeholder="Belum ada catatan tambahan..." class="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 text-slate-700"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: PENJUALAN -->
+          <div id="tab-penjualan" class="tab-content hidden p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs text-slate-500">Daftar transaksi penjualan. Bisa ubah metode bayar langsung atau tambah lewat chat.</p>
+              <div class="flex items-center gap-2 w-full sm:w-auto">
+                <input id="search-penjualan" type="text" placeholder="Cari pembeli/toko..." class="px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-indigo-500 flex-1 sm:w-48" />
+                <button data-open-manual="sale" class="no-print shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Tambah</span>
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-[#16425b] text-white">
+                  <tr>
+                    <th class="px-3 py-2.5 font-semibold">No</th>
+                    <th class="px-3 py-2.5 font-semibold">Pembeli / Toko</th>
+                    <th class="px-3 py-2.5 font-semibold text-right">Qty</th>
+                    <th class="px-3 py-2.5 font-semibold text-right">Modal</th>
+                    <th class="px-3 py-2.5 font-semibold text-right">Jual</th>
+                    <th class="px-3 py-2.5 font-semibold text-right">Total Jual</th>
+                    <th class="px-3 py-2.5 font-semibold text-right">Total Modal</th>
+                    <th class="px-3 py-2.5 font-semibold text-right">Laba</th>
+                    <th class="px-3 py-2.5 font-semibold">Bayar</th>
+                    <th class="px-3 py-2.5 font-semibold text-center no-print">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="table-penjualan-body" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="table-penjualan-foot" class="bg-slate-50 font-bold text-slate-900 border-t border-slate-200"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 3: PENGELUARAN -->
+          <div id="tab-pengeluaran" class="tab-content hidden p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-xs text-sky-900 flex items-start gap-2 flex-1">
+                <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0 mt-0.5"></i>
+                <span>Ubah kolom <strong>Ditanggung Oleh</strong> langsung di tabel jika ada beban bersama yang ingin dialihkan ke Pribadi atau Kantor — potongan gaji dan setoran otomatis menyesuaikan.</span>
+              </div>
+              <button data-open-manual="expense" class="no-print shrink-0 inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Tambah Biaya</span>
+              </button>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-[#16425b] text-white">
+                  <tr>
+                    <th class="px-3 py-2.5 font-semibold">Tanggal</th>
+                    <th class="px-3 py-2.5 font-semibold">Kategori</th>
+                    <th class="px-3 py-2.5 font-semibold">Keterangan</th>
+                    <th class="px-3 py-2.5 font-semibold">Ditanggung Oleh</th>
+                    <th class="px-3 py-2.5 font-semibold text-right">Jumlah (Rp)</th>
+                    <th class="px-3 py-2.5 font-semibold text-center no-print">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="table-pengeluaran-body" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="table-pengeluaran-foot" class="bg-slate-50 font-bold text-slate-900 border-t border-slate-200"></tfoot>
+              </table>
+            </div>
+          </div>
+
+          <!-- TAB 4: BAYAR HUTANG -->
+          <div id="tab-hutang" class="tab-content hidden p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs text-slate-500">Pelunasan piutang pelanggan selama perjalanan (pembayaran Cash langsung menambah sisa cash & setoran kantor).</p>
+              <button data-open-manual="debt" class="no-print shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Tambah Pelunasan</span>
+              </button>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-[#16425b] text-white">
+                  <tr>
+                    <th class="px-3 py-2.5 font-semibold">Tanggal</th>
+                    <th class="px-3 py-2.5 font-semibold">Nama Toko / Pembeli</th>
+                    <th class="px-3 py-2.5 font-semibold">Keterangan</th>
+                    <th class="px-3 py-2.5 font-semibold">Metode</th>
+                    <th class="px-3 py-2.5 font-semibold text-right">Jumlah (Rp)</th>
+                    <th class="px-3 py-2.5 font-semibold text-center no-print">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="table-hutang-body" class="divide-y divide-slate-100"></tbody>
+                <tfoot id="table-hutang-foot" class="bg-slate-50 font-bold text-slate-900 border-t border-slate-200"></tfoot>
+              </table>
+            </div>
+            <div id="hutang-callout" class="p-4 rounded-xl bg-slate-50 border border-slate-200 border-l-4 border-l-[#16425b] text-xs text-slate-700 space-y-2 leading-relaxed"></div>
+          </div>
+
+          <!-- TAB 5: PARAMETER TRIP -->
+          <div id="tab-pengaturan" class="tab-content hidden p-4 sm:p-5">
+            <form id="form-params" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Produk</label>
+                <input id="param-produk" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Rute Perjalanan</label>
+                <input id="param-rute" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal</label>
+                <input id="param-tanggal" type="date" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Stok Awal Dibawa (pcs)</label>
+                <input id="param-stok" type="number" min="0" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Anggota Tim 1</label>
+                <input id="param-anggota1" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Anggota Tim 2</label>
+                <input id="param-anggota2" type="text" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Modal Default (Rp/pcs)</label>
+                <input id="param-modal" type="number" min="0" step="1000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Harga Jual Default (Rp/pcs)</label>
+                <input id="param-jual" type="number" min="0" step="1000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Uang Saku Awal (Rp)</label>
+                <input id="param-saku" type="number" min="0" step="1000" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="sm:col-span-2 flex justify-end">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+                  Simpan Parameter Trip
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Modal: Unduh Laporan PDF & Arsip Resmi -->
+  <div id="modal-pdf" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-xl bg-[#16425b] text-white flex items-center justify-center">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Unduh Laporan PDF & Dokumen Arsip</h3>
+            <p class="text-[11px] text-slate-500">Pilih format dokumen siap kirim WhatsApp atau arsip kantor</p>
+          </div>
+        </div>
+        <button id="btn-close-pdf" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2.5">
+        <button id="btn-download-pdf-visual" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition flex items-start gap-3">
+          <div class="w-9 h-9 rounded-lg bg-[#16425b] text-white flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          </div>
+          <div class="flex-1">
+            <p class="text-xs font-bold text-slate-900">1. PDF Laporan Perjalanan Lengkap (Gaya 6 Halaman + Grafik)</p>
+            <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Format visual lengkap dengan Kartu KPI, 4 Panel Ringkasan, Grafik Batang Finansial, Rincian Pengeluaran, Bayar Hutang, Penjualan, dan Catatan Tim.</p>
+          </div>
+        </button>
+
+        <button id="btn-download-pdf-arsip" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/40 transition flex items-start gap-3">
+          <div class="w-9 h-9 rounded-lg bg-emerald-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="file-check-2" class="w-4 h-4"></i>
+          </div>
+          <div class="flex-1">
+            <p class="text-xs font-bold text-slate-900">2. PDF Arsip Laporan Kantor (Gaya Docs + Tanda Terima)</p>
+            <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">Format arsip pertanggungjawaban resmi 7 bagian lengkap dengan Daftar Piutang Baru (BB), Catatan Kantor/Tim, dan Kolom Tanda Tangan Pengesahan.</p>
+          </div>
+        </button>
+
+        <button id="btn-download-doc-arsip" class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-sky-400 hover:bg-sky-50/40 transition flex items-start gap-3">
+          <div class="w-9 h-9 rounded-lg bg-sky-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+          </div>
+          <div class="flex-1">
+            <p class="text-xs font-bold text-slate-900">3. Unduh Arsip Dokumen (.doc / Google Docs Compatible)</p>
+            <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">File dokumen rapi yang bisa langsung dibuka/diedit di Microsoft Word, WPS Office HP, atau diunggah ke Google Docs.</p>
+          </div>
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+        <button id="btn-system-print" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-lg hover:bg-slate-100">
+          <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+          <span>Cetak Printer Sistem</span>
+        </button>
+        <span id="pdf-generating-status" class="text-[11px] font-semibold text-indigo-600 hidden">Menyusun file PDF...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Arsip Laporan Perjalanan -->
+  <div id="modal-archive" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+            <i data-lucide="archive" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">Arsip Laporan Perjalanan Ngampas</h3>
+            <p class="text-[11px] text-slate-500">Tersimpan permanen di perangkat (Offline). Bisa muat ulang atau unduh PDF kapan saja.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-archive-save-now" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Arsipkan Trip Ini</span>
+          </button>
+          <button id="btn-close-archive" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="archive-list" class="max-h-[60vh] overflow-y-auto custom-scroll space-y-2.5 pr-1">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Panduan Format Perintah -->
+  <div id="modal-help" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-lg gemini-gradient flex items-center justify-center text-white">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+          <h3 class="text-base font-bold text-slate-900">Panduan Perintah Chat (Ala Gemini)</h3>
+        </div>
+        <button id="btn-close-help" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs text-slate-600 max-h-[65vh] overflow-y-auto custom-scroll pr-1">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-800 mb-1">1. Catat Penjualan (Bahasa Santai & Multi-Baris)</p>
+          <p class="font-mono text-[11px] text-indigo-700">• Jual ke Toko Maju 5 pcs cash</p>
+          <p class="font-mono text-[11px] text-indigo-700">• Amak Elly 3 pcs harga 195rb tunai</p>
+          <p class="font-mono text-[11px] text-indigo-700">• Abang Pelita 20 pcs belum bayar / BB / bon</p>
+          <p class="font-mono text-[11px] text-indigo-700">• Toko Airin 4 pcs transfer / TF</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-800 mb-1">2. Catat Pengeluaran (4 Pos Beban)</p>
+          <p class="font-mono text-[11px] text-rose-700">• Isi minyak pertama 95rb kantor</p>
+          <p class="font-mono text-[11px] text-rose-700">• Makan malam 50rb bersama</p>
+          <p class="font-mono text-[11px] text-rose-700">• Beli rokok 30rb pribadi Aziz</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-800 mb-1">3. Bayar Hutang & Ubah Status</p>
+          <p class="font-mono text-[11px] text-emerald-700">• Bayar hutang Darul 1.8jt cash</p>
+          <p class="font-mono text-[11px] text-emerald-700">• Ubah Kak Velin jadi cash</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <p class="font-bold text-slate-800 mb-1">4. PDF, Arsip, & Analisis Laporan</p>
+          <p class="font-mono text-[11px] text-slate-700">• Unduh PDF / Download PDF Arsip</p>
+          <p class="font-mono text-[11px] text-slate-700">• Simpan ke arsip / Buka arsip</p>
+          <p class="font-mono text-[11px] text-slate-700">• Siapa saja yang belum bayar? / Cek rekap</p>
+          <p class="font-mono text-[11px] text-slate-700">• Stok awal 150 pcs, uang saku 600rb • Rute Duri - Dumai</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Konfirmasi Perjalanan Baru -->
+  <div id="modal-confirm-reset" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-slate-900">Mulai Perjalanan Baru?</h3>
+          <p class="text-xs text-slate-500 mt-1">Transaksi saat ini akan dikosongkan. Anda dapat mencentang opsi di bawah agar laporan saat ini otomatis tersimpan ke Arsip sebelum dikosongkan.</p>
+          <label class="mt-2.5 flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+            <input id="chk-archive-before-reset" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>Simpan perjalanan saat ini ke Arsip dulu</span>
+          </label>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btn-cancel-reset" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+        <button id="btn-confirm-reset" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 no-print">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Tersimpan</span>
+  </div>
+
+  <!-- Hidden Offscreen Container for PDF Rendering -->
+  <div id="pdf-render-sandbox" style="position:fixed;left:-9999px;top:0;width:794px;background:#ffffff;color:#0f172a;z-index:-1;"></div>
+
+  <script>
+    /* ================= 1. OFFLINE & ONLINE ENGINE (CACHE + FALLBACK) ================= */
+    (function setupOfflineSupport() {
+      let swActive = false;
+
+      // Daftarkan Service Worker hanya jika di-host via HTTPS/localhost dan file sw.js tersedia
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        fetch('./sw.js', { method: 'HEAD' })
+          .then((res) => {
+            if (res.ok) {
+              return navigator.serviceWorker.register('./sw.js').then(() => {
+                swActive = true;
+                updateNetworkBadge();
+              });
+            }
+          })
+          .catch(() => {});
+      }
+
+      // Fallback CSS minimal jika Tailwind CDN gagal dimuat saat offline
+      window.addEventListener('load', () => {
+        if (typeof window.tailwind === 'undefined') {
+          const fallback = document.createElement('style');
+          fallback.textContent = `
+            .hidden { display: none !important; }
+            @media (min-width: 1024px) { #panel-worksheet.lg\\:block { display: block !important; } }
+            header, main, section { box-sizing: border-box; }
+            button, input, select, textarea { font-family: inherit; }
+            table { border-collapse: collapse; width: 100%; }
+            th, td { padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+          `;
+          document.head.appendChild(fallback);
+        }
+      });
+
+      function updateNetworkBadge() {
+        const badge = document.getElementById('network-badge');
+        const dot = document.getElementById('network-dot');
+        const text = document.getElementById('network-text');
+        if (!badge || !dot || !text) return;
+        if (navigator.onLine) {
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+          text.textContent = swActive ? 'Online • Offline Siap' : 'Online • Data Lokal Aktif';
+        } else {
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500';
+          text.textContent = 'Mode Offline • Data Lokal Aman';
+        }
+      }
+
+      window.addEventListener('online', () => {
+        updateNetworkBadge();
+        if (typeof showToast === 'function') showToast('Kembali Online — semua fitur siap');
+      });
+      window.addEventListener('offline', () => {
+        updateNetworkBadge();
+        if (typeof showToast === 'function') showToast('Mode Offline — data tetap tersimpan lokal');
+      });
+      document.addEventListener('DOMContentLoaded', updateNetworkBadge);
+    })();
+
+    /* ================= 2. STATE, ARCHIVE & DATA MODEL ================= */
+    const STORAGE_KEY = 'ngampas_flow_state_v1';
+    const ARCHIVE_KEY = 'ngampas_flow_archives_v1';
+
+    function getSamplePdfState() {
+      return {
+        params: {
+          produk: 'Bawang Goreng',
+          rute: 'Duri – Ujung Tanjung',
+          tanggal: '2026-12-03',
+          anggota1: 'Aziz',
+          anggota2: 'Asep',
+          stokAwal: 140,
+          hargaModalDefault: 180000,
+          hargaJualDefault: 200000,
+          uangSakuAwal: 500000
+        },
+        sales: [
+          { id: 's1', pembeli: 'Kk Minas Atas', qty: 1, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's2', pembeli: 'Amak Martaliza', qty: 2, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's3', pembeli: 'Kk Minas Tengah', qty: 1, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's4', pembeli: 'Kk Minas Bawah', qty: 1, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's5', pembeli: 'Ibuk Minas', qty: 1, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's6', pembeli: 'Apak Minas', qty: 2, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's7', pembeli: 'Toko Aulia', qty: 1, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's8', pembeli: 'Gilingan Bakso Kandis', qty: 3, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's9', pembeli: 'Kak Velin Kandis', qty: 2, modal: 180000, jual: 200000, bayar: 'BB' },
+          { id: 's10', pembeli: 'Sanak Kandis', qty: 3, modal: 180000, jual: 200000, bayar: 'BB' },
+          { id: 's11', pembeli: 'Toko Airin', qty: 4, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's12', pembeli: 'Tunas DK', qty: 2, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's13', pembeli: 'Bude Pinggir', qty: 1, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's14', pembeli: 'Rodes', qty: 10, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's15', pembeli: 'Abang Pelita', qty: 20, modal: 180000, jual: 200000, bayar: 'BB' },
+          { id: 's16', pembeli: 'Amak Elly', qty: 3, modal: 180000, jual: 195000, bayar: 'Cash' },
+          { id: 's17', pembeli: 'Darul', qty: 10, modal: 180000, jual: 200000, bayar: 'Cash' },
+          { id: 's18', pembeli: 'Kk Sidomulyo', qty: 2, modal: 180000, jual: 200000, bayar: 'Cash' }
+        ],
+        expenses: [
+          { id: 'e1', tanggal: '2026-12-03', kategori: 'BBM & Transportasi', keterangan: 'Isi minyak pertama', ditanggung: 'Kantor', jumlah: 95000 },
+          { id: 'e2', tanggal: '2026-12-03', kategori: 'BBM & Transportasi', keterangan: 'Isi angin', ditanggung: 'Bersama', jumlah: 13000 },
+          { id: 'e3', tanggal: '2026-12-03', kategori: 'Makan & Minum', keterangan: 'Minum & rokok', ditanggung: 'Bersama', jumlah: 60000 },
+          { id: 'e4', tanggal: '2026-12-03', kategori: 'Lain-lain', keterangan: 'Beli asoy', ditanggung: 'Bersama', jumlah: 16000 },
+          { id: 'e5', tanggal: '2026-12-03', kategori: 'Lain-lain', keterangan: 'Beli asoy', ditanggung: 'Bersama', jumlah: 15000 },
+          { id: 'e6', tanggal: '2026-12-03', kategori: 'Makan & Minum', keterangan: 'Mie ayam bakso', ditanggung: 'Bersama', jumlah: 40000 },
+          { id: 'e7', tanggal: '2026-12-03', kategori: 'Makan & Minum', keterangan: 'Gorengan', ditanggung: 'Bersama', jumlah: 10000 },
+          { id: 'e8', tanggal: '2026-12-03', kategori: 'Makan & Minum', keterangan: 'Makan malam', ditanggung: 'Bersama', jumlah: 50000 },
+          { id: 'e9', tanggal: '2026-12-03', kategori: 'Makan & Minum', keterangan: 'Minum Alfamart', ditanggung: 'Bersama', jumlah: 25000 },
+          { id: 'e10', tanggal: '2026-12-03', kategori: 'Makan & Minum', keterangan: 'Teh talua', ditanggung: 'Bersama', jumlah: 30000 }
+        ],
+        debts: [
+          { id: 'd1', tanggal: '2026-12-03', toko: 'Kak Velin Kandis', keterangan: 'Pelunasan hutang', metode: 'Cash', jumlah: 380000 },
+          { id: 'd2', tanggal: '2026-12-03', toko: 'Abang Pelita', keterangan: 'Pelunasan hutang', metode: 'Cash', jumlah: 2775000 },
+          { id: 'd3', tanggal: '2026-12-03', toko: 'Darul', keterangan: 'Pelunasan hutang', metode: 'Cash', jumlah: 1800000 }
+        ],
+        notes: 'Pos minum & rokok (Rp60.000) sementara masuk sebagai beban Bersama; jika bagian rokok ditanggung pribadi Aziz atau Asep, cukup ubah kolom Ditanggung Oleh di tab Pengeluaran agar potongan gaji otomatis menyesuaikan.',
+        history: [
+          {
+            id: 'm_init',
+            role: 'assistant',
+            text: 'Halo! Saya siap membantu mencatat dan menganalisis laporan perjalanan ngampas Anda (**Offline & Online**).\n\nLembar kerja saat ini memuat data **Laporan Perjalanan Ngampas (3 Desember 2026)**. Anda bisa mengetik perintah santai seperti:\n• `"Jual ke Toko Maju 5 pcs cash"`\n• `"Isi bensin 100rb kantor, makan siang 40rb bersama"`\n• `"Simpan ke arsip"` atau `"Unduh PDF"`\n• `"Siapa saja yang belum bayar?"` atau `"Berapa setoran kantor?"`',
+            actions: []
+          }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let archives = loadArchives();
+    let activeTab = 'ringkasan';
+    let financialChart = null;
+    let actionSnapshots = {};
+    let promptHistory = [];
+    let promptHistoryIdx = -1;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.params && Array.isArray(parsed.sales)) return parsed;
+        }
+      } catch (e) {}
+      return getSamplePdfState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function loadArchives() {
+      try {
+        const raw = localStorage.getItem(ARCHIVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveArchives() {
+      try {
+        localStorage.setItem(ARCHIVE_KEY, JSON.stringify(archives));
+      } catch (e) {}
+      updateArchiveCountBadge();
+    }
+
+    function updateArchiveCountBadge() {
+      const el = document.getElementById('archive-count');
+      if (el) el.textContent = archives.length;
+    }
+
+    function uid(prefix) {
+      return prefix + '_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function fmtRp(num) {
+      const n = Math.round(Number(num) || 0);
+      const sign = n < 0 ? '-' : '';
+      return sign + 'Rp' + Math.abs(n).toLocaleString('id-ID');
+    }
+
+    function fmtNum(num) {
+      return Math.round(Number(num) || 0).toLocaleString('id-ID');
+    }
+
+    function fmtShortRp(num) {
+      const n = Math.round(Number(num) || 0);
+      if (Math.abs(n) >= 1000000) {
+        const jt = (n / 1000000).toFixed(2).replace(/\.00$/, '').replace(/\.(\d)0$/, '.$1').replace('.', ',');
+        return 'Rp' + jt + 'jt';
+      }
+      if (Math.abs(n) >= 1000) {
+        return 'Rp' + Math.round(n / 1000) + 'rb';
+      }
+      return fmtRp(n);
+    }
+
+    function fmtDateIndo(iso) {
+      if (!iso) return '-';
+      const parts = iso.split('-');
+      if (parts.length !== 3) return iso;
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(d.getTime())) return iso;
+      const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      return `${days[d.getDay()]}, ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function computeMetrics(targetState = state) {
+      const p = targetState.params;
+      let totalQty = 0;
+      let totalOmzet = 0;
+      let totalModal = 0;
+
+      const byMethod = {
+        Cash: { tx: 0, qty: 0, total: 0 },
+        TF: { tx: 0, qty: 0, total: 0 },
+        BB: { tx: 0, qty: 0, total: 0 }
+      };
+
+      for (const s of targetState.sales) {
+        const qty = Number(s.qty) || 0;
+        const modal = Number(s.modal) || 0;
+        const jual = Number(s.jual) || 0;
+        const tJual = qty * jual;
+        const tModal = qty * modal;
+        totalQty += qty;
+        totalOmzet += tJual;
+        totalModal += tModal;
+        const m = byMethod[s.bayar] ? s.bayar : 'Cash';
+        byMethod[m].tx += 1;
+        byMethod[m].qty += qty;
+        byMethod[m].total += tJual;
+      }
+
+      const labaKotor = totalOmzet - totalModal;
+      const marginKotor = totalOmzet > 0 ? (labaKotor / totalOmzet) * 100 : 0;
+      const sisaStok = (Number(p.stokAwal) || 0) - totalQty;
+
+      let expBersama = 0;
+      let expKantor = 0;
+      let expPribadi1 = 0;
+      let expPribadi2 = 0;
+
+      for (const e of targetState.expenses) {
+        const amt = Number(e.jumlah) || 0;
+        if (e.ditanggung === 'Kantor') expKantor += amt;
+        else if (e.ditanggung === 'Pribadi1') expPribadi1 += amt;
+        else if (e.ditanggung === 'Pribadi2') expPribadi2 += amt;
+        else expBersama += amt;
+      }
+      const totalExpKas = expBersama + expKantor + expPribadi1 + expPribadi2;
+
+      const keuntunganBersihTim = labaKotor - expBersama;
+      const gajiPerOrang = keuntunganBersihTim / 2;
+      const gajiBersih1 = gajiPerOrang - expPribadi1;
+      const gajiBersih2 = gajiPerOrang - expPribadi2;
+      const totalGajiBersih = gajiBersih1 + gajiBersih2;
+
+      let bayarHutangCash = 0;
+      let bayarHutangTF = 0;
+      for (const d of targetState.debts) {
+        const amt = Number(d.jumlah) || 0;
+        if (d.metode === 'TF') bayarHutangTF += amt;
+        else bayarHutangCash += amt;
+      }
+
+      const sisaCashDiTangan = (Number(p.uangSakuAwal) || 0) + byMethod.Cash.total + bayarHutangCash - totalExpKas;
+      const totalSetorKantor = sisaCashDiTangan - totalGajiBersih;
+
+      return {
+        totalQty,
+        sisaStok,
+        totalOmzet,
+        totalModal,
+        labaKotor,
+        marginKotor,
+        byMethod,
+        expBersama,
+        expKantor,
+        expPribadi1,
+        expPribadi2,
+        totalExpKas,
+        keuntunganBersihTim,
+        gajiPerOrang,
+        gajiBersih1,
+        gajiBersih2,
+        totalGajiBersih,
+        bayarHutangCash,
+        bayarHutangTF,
+        sisaCashDiTangan,
+        totalSetorKantor
+      };
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    /* ================= 3. ARCHIVE & PDF / DOCS EXPORT ENGINE ================= */
+
+    function archiveCurrentTrip(silent = false) {
+      const m = computeMetrics(state);
+      const snapshot = {
+        archiveId: uid('arc'),
+        savedAt: new Date().toISOString(),
+        summary: {
+          produk: state.params.produk,
+          rute: state.params.rute,
+          tanggal: state.params.tanggal,
+          tim: `${state.params.anggota1} & ${state.params.anggota2}`,
+          totalQty: m.totalQty,
+          sisaStok: m.sisaStok,
+          totalOmzet: m.totalOmzet,
+          totalGajiBersih: m.totalGajiBersih,
+          totalSetorKantor: m.totalSetorKantor
+        },
+        data: JSON.parse(JSON.stringify({
+          params: state.params,
+          sales: state.sales,
+          expenses: state.expenses,
+          debts: state.debts,
+          notes: state.notes || ''
+        }))
+      };
+      archives.unshift(snapshot);
+      saveArchives();
+      if (!silent) showToast(`Trip "${state.params.rute}" (${state.params.tanggal}) disimpan ke Arsip`);
+      return snapshot;
+    }
+
+    function buildVisualPdfHtml(targetState = state) {
+      const p = targetState.params;
+      const m = computeMetrics(targetState);
+      const maxBar = Math.max(m.totalOmzet, m.totalModal, Math.max(0, m.keuntunganBersihTim), m.totalExpKas, 1);
+      const barPct = v => Math.max(4, Math.round((Math.max(0, v) / maxBar) * 100));
+      const pct = val => m.totalOmzet > 0 ? ((val / m.totalOmzet) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
+      const bbList = targetState.sales.filter(s => s.bayar === 'BB');
+      const bbText = bbList.length > 0 ? bbList.map(s => `${escapeHtml(s.pembeli)} (${s.qty} pcs)`).join(', ') : 'tidak ada';
+      const debtText = targetState.debts.length > 0 ? targetState.debts.map(d => `${escapeHtml(d.toko)} ${fmtRp(d.jumlah)}`).join(', ') : 'belum ada';
+
+      return `
+        <div style="font-family:Arial,Helvetica,sans-serif;padding:24px;color:#0f172a;font-size:11px;line-height:1.45;">
+          <!-- Banner -->
+          <div style="background:#16425b;color:#ffffff;padding:16px 20px;border-radius:10px;margin-bottom:14px;">
+            <div style="font-size:16px;font-weight:800;letter-spacing:0.3px;">LAPORAN PERJALANAN NGAMPAS — ${escapeHtml(p.produk.toUpperCase())}</div>
+            <div style="font-size:11px;color:#e0f2fe;margin-top:4px;">Rute: ${escapeHtml(p.rute)} | Tanggal: ${fmtDateIndo(p.tanggal)} | Tim: ${escapeHtml(p.anggota1)} &amp; ${escapeHtml(p.anggota2)}</div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <table style="width:100%;border-collapse:separate;border-spacing:8px 0;margin:0 -8px 14px -8px;">
+            <tr>
+              <td style="width:25%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#ffffff;vertical-align:top;">
+                <div style="font-size:10px;color:#64748b;">Total Omzet Penjualan</div>
+                <div style="font-size:15px;font-weight:800;color:#16425b;margin:4px 0;">${fmtRp(m.totalOmzet)}</div>
+                <div style="font-size:9px;color:#64748b;">${m.totalQty} pcs terjual (sisa ${m.sisaStok} pcs)</div>
+              </td>
+              <td style="width:25%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#ffffff;vertical-align:top;">
+                <div style="font-size:10px;color:#64748b;">Gaji Bersih Tim (50:50)</div>
+                <div style="font-size:15px;font-weight:800;color:#15803d;margin:4px 0;">${fmtRp(m.totalGajiBersih)}</div>
+                <div style="font-size:9px;color:#64748b;">${escapeHtml(p.anggota1)} ${fmtShortRp(m.gajiBersih1)} • ${escapeHtml(p.anggota2)} ${fmtShortRp(m.gajiBersih2)}</div>
+              </td>
+              <td style="width:25%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#ffffff;vertical-align:top;">
+                <div style="font-size:10px;color:#64748b;">Sisa Cash di Tangan</div>
+                <div style="font-size:15px;font-weight:800;color:#0f172a;margin:4px 0;">${fmtRp(m.sisaCashDiTangan)}</div>
+                <div style="font-size:9px;color:#64748b;">Sebelum ambil gaji tim</div>
+              </td>
+              <td style="width:25%;border:1px solid #a5b4fc;border-radius:8px;padding:10px;background:#eef2ff;vertical-align:top;">
+                <div style="font-size:10px;color:#4338ca;font-weight:700;">Setoran Wajib ke Kantor</div>
+                <div style="font-size:15px;font-weight:800;color:#312e81;margin:4px 0;">${fmtRp(m.totalSetorKantor)}</div>
+                <div style="font-size:9px;color:#4f46e5;">Cash bersih setelah gaji</div>
+              </td>
+            </tr>
+          </table>
+
+          <!-- 4 Summary Panels -->
+          <table style="width:100%;border-collapse:separate;border-spacing:10px 10px;margin:0 -10px 10px -10px;">
+            <tr>
+              <td style="width:50%;vertical-align:top;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">
+                <div style="background:#16425b;color:#fff;padding:6px 10px;font-weight:700;">1. Parameter Perjalanan</div>
+                <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Produk</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;">${escapeHtml(p.produk)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Tim Ngampas</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${escapeHtml(p.anggota1)} &amp; ${escapeHtml(p.anggota2)} (2 Orang)</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Stok Awal Dibawa</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${p.stokAwal} pcs</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Harga Modal Default</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(p.hargaModalDefault)}/pcs</td></tr>
+                  <tr><td style="padding:5px 10px;">Uang Saku Awal</td><td style="padding:5px 10px;text-align:right;">${fmtRp(p.uangSakuAwal)}</td></tr>
+                </table>
+              </td>
+              <td style="width:50%;vertical-align:top;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">
+                <div style="background:#16425b;color:#fff;padding:6px 10px;font-weight:700;">2. Perhitungan Gaji (Keuntungan)</div>
+                <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Selisih Keuntungan Kotor</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.labaKotor)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">(-) Pengeluaran Bersama</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.expBersama)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;font-weight:700;">Keuntungan Bersih Tim</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;">${fmtRp(m.keuntunganBersihTim)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Gaji per Orang (50% Bagi Dua)</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.gajiPerOrang)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">(-) Pribadi ${escapeHtml(p.anggota1)} / ${escapeHtml(p.anggota2)}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.expPribadi1)} / ${fmtRp(m.expPribadi2)}</td></tr>
+                  <tr style="background:#f0f9ff;"><td style="padding:5px 10px;font-weight:700;">Gaji Bersih ${escapeHtml(p.anggota1)} / ${escapeHtml(p.anggota2)}</td><td style="padding:5px 10px;text-align:right;font-weight:700;">${fmtShortRp(m.gajiBersih1)} / ${fmtShortRp(m.gajiBersih2)}</td></tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="width:50%;vertical-align:top;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">
+                <div style="background:#16425b;color:#fff;padding:6px 10px;font-weight:700;">3. Ringkasan Pengeluaran (4 Beban)</div>
+                <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Bersama (Potong Untung)</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.expBersama)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Kantor / Titipan</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.expKantor)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Pribadi ${escapeHtml(p.anggota1)}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.expPribadi1)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Pribadi ${escapeHtml(p.anggota2)}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.expPribadi2)}</td></tr>
+                  <tr style="background:#f8fafc;"><td style="padding:5px 10px;font-weight:700;">Total Pengeluaran Kas</td><td style="padding:5px 10px;text-align:right;font-weight:700;">${fmtRp(m.totalExpKas)}</td></tr>
+                </table>
+              </td>
+              <td style="width:50%;vertical-align:top;border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;">
+                <div style="background:#16425b;color:#fff;padding:6px 10px;font-weight:700;">4. Ringkasan Cash &amp; Setoran Kantor</div>
+                <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Uang Saku Awal</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(p.uangSakuAwal)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">(+) Penjualan Cash (${m.byMethod.Cash.qty} pcs)</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.byMethod.Cash.total)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">(+) Bayar Hutang Cash</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.bayarHutangCash)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">(-) Total Pengeluaran Kas</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.totalExpKas)}</td></tr>
+                  <tr style="background:#f8fafc;"><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;font-weight:700;">Sisa Cash di Tangan</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;font-weight:700;">${fmtRp(m.sisaCashDiTangan)}</td></tr>
+                  <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">(-) Total Gaji ${escapeHtml(p.anggota1)} &amp; ${escapeHtml(p.anggota2)}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.totalGajiBersih)}</td></tr>
+                  <tr style="background:#eef2ff;"><td style="padding:5px 10px;font-weight:800;color:#312e81;">TOTAL SETOR KE KANTOR</td><td style="padding:5px 10px;text-align:right;font-weight:800;color:#312e81;">${fmtRp(m.totalSetorKantor)}</td></tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+
+          <!-- 5. Metode Bayar & Grafik Metrik -->
+          <div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin-bottom:14px;page-break-inside:avoid;">
+            <div style="background:#16425b;color:#fff;padding:6px 10px;font-weight:700;">5. Ringkasan Penjualan per Metode Bayar &amp; Kinerja Stok</div>
+            <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+              <thead>
+                <tr style="background:#f8fafc;border-bottom:1px solid #cbd5e1;">
+                  <th style="padding:6px 10px;text-align:left;">Metode Bayar</th>
+                  <th style="padding:6px 10px;text-align:right;">Transaksi</th>
+                  <th style="padding:6px 10px;text-align:right;">Qty (pcs)</th>
+                  <th style="padding:6px 10px;text-align:right;">Total Penjualan</th>
+                  <th style="padding:6px 10px;text-align:right;">% Omzet</th>
+                  <th style="padding:6px 10px;text-align:left;">Keterangan</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;font-weight:700;">Cash</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${m.byMethod.Cash.tx}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${m.byMethod.Cash.qty}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.byMethod.Cash.total)}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${pct(m.byMethod.Cash.total)}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Pembayaran tunai langsung (masuk kas)</td></tr>
+                <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;font-weight:700;">TF (Transfer)</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${m.byMethod.TF.tx}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${m.byMethod.TF.qty}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.byMethod.TF.total)}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${pct(m.byMethod.TF.total)}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Transfer bank langsung ke kantor</td></tr>
+                <tr><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;font-weight:700;">BB (Belum Bayar)</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${m.byMethod.BB.tx}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${m.byMethod.BB.qty}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(m.byMethod.BB.total)}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;text-align:right;">${pct(m.byMethod.BB.total)}</td><td style="padding:5px 10px;border-bottom:1px solid #f1f5f9;">Piutang toko / belum lunas</td></tr>
+                <tr style="background:#f8fafc;font-weight:700;"><td style="padding:6px 10px;">Total Penjualan</td><td style="padding:6px 10px;text-align:right;">${targetState.sales.length}</td><td style="padding:6px 10px;text-align:right;">${m.totalQty}</td><td style="padding:6px 10px;text-align:right;">${fmtRp(m.totalOmzet)}</td><td style="padding:6px 10px;text-align:right;">100,0%</td><td style="padding:6px 10px;">Sisa stok: ${m.sisaStok} pcs • Margin kotor: ${m.marginKotor.toFixed(1).replace('.', ',')}%</td></tr>
+              </tbody>
+            </table>
+            <div style="padding:10px 14px;border-top:1px solid #e2e8f0;background:#ffffff;">
+              <div style="font-weight:700;margin-bottom:8px;color:#1e293b;">Grafik Ringkasan Metrik Finansial Perjalanan Ngampas (Rp)</div>
+              <div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:10px;"><span>Total Omzet Penjualan</span><strong>${fmtRp(m.totalOmzet)}</strong></div><div style="background:#e2e8f0;height:10px;border-radius:5px;"><div style="width:${barPct(m.totalOmzet)}%;background:#16425b;height:10px;border-radius:5px;"></div></div></div>
+              <div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:10px;"><span>Total Modal Barang (HPP)</span><strong>${fmtRp(m.totalModal)}</strong></div><div style="background:#e2e8f0;height:10px;border-radius:5px;"><div style="width:${barPct(m.totalModal)}%;background:#4682b4;height:10px;border-radius:5px;"></div></div></div>
+              <div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:10px;"><span>Keuntungan Bersih Tim</span><strong>${fmtRp(m.keuntunganBersihTim)}</strong></div><div style="background:#e2e8f0;height:10px;border-radius:5px;"><div style="width:${barPct(m.keuntunganBersihTim)}%;background:#166534;height:10px;border-radius:5px;"></div></div></div>
+              <div><div style="display:flex;justify-content:space-between;font-size:10px;"><span>Total Pengeluaran Kas</span><strong>${fmtRp(m.totalExpKas)}</strong></div><div style="background:#e2e8f0;height:10px;border-radius:5px;"><div style="width:${barPct(m.totalExpKas)}%;background:#b45309;height:10px;border-radius:5px;"></div></div></div>
+            </div>
+          </div>
+
+          <!-- 6. Rincian Pengeluaran -->
+          <div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin-bottom:14px;page-break-inside:avoid;">
+            <div style="background:#16425b;color:#fff;padding:6px 10px;font-weight:700;">6. Rincian Detail Pengeluaran (${targetState.expenses.length} Transaksi)</div>
+            <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+              <thead>
+                <tr style="background:#f8fafc;border-bottom:1px solid #cbd5e1;">
+                  <th style="padding:5px 8px;text-align:left;">Tanggal</th>
+                  <th style="padding:5px 8px;text-align:left;">Kategori</th>
+                  <th style="padding:5px 8px;text-align:left;">Keterangan</th>
+                  <th style="padding:5px 8px;text-align:left;">Ditanggung Oleh</th>
+                  <th style="padding:5px 8px;text-align:right;">Jumlah (Rp)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${targetState.expenses.map(e => {
+                  const payer = e.ditanggung === 'Pribadi1' ? `Pribadi ${p.anggota1}` : e.ditanggung === 'Pribadi2' ? `Pribadi ${p.anggota2}` : e.ditanggung;
+                  return `<tr><td style="padding:4px 8px;border-bottom:1px solid #f1f5f9;">${escapeHtml(e.tanggal)}</td><td style="padding:4px 8px;border-bottom:1px solid #f1f5f9;">${escapeHtml(e.kategori)}</td><td style="padding:4px 8px;border-bottom:1px solid #f1f5f9;">${escapeHtml(e.keterangan)}</td><td style="padding:4px 8px;border-bottom:1px solid #f1f5f9;">${escapeHtml(payer)}</td><td style="padding:4px 8px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(e.jumlah)}</td></tr>`;
+                }).join('')}
+                <tr style="background:#f8fafc;font-weight:700;"><td colspan="4" style="padding:6px 8px;">Total Pengeluaran Kas (Kantor ${fmtRp(m.expKantor)} + Bersama ${fmtRp(m.expBersama)})</td><td style="padding:6px 8px;text-align:right;">${fmtRp(m.totalExpKas)}</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 7. Rincian Bayar Hutang -->
+          <div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin-bottom:14px;page-break-inside:avoid;">
+            <div style="background:#16425b;color:#fff;padding:6px 10px;font-weight:700;">7. Rincian Detail Bayar Hutang (${targetState.debts.length} Transaksi)</div>
+            <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+              <thead>
+                <tr style="background:#f8fafc;border-bottom:1px solid #cbd5e1;">
+                  <th style="padding:5px 8px;text-align:left;">Tanggal</th>
+                  <th style="padding:5px 8px;text-align:left;">Nama Toko / Pembeli</th>
+                  <th style="padding:5px 8px;text-align:left;">Keterangan</th>
+                  <th style="padding:5px 8px;text-align:left;">Metode</th>
+                  <th style="padding:5px 8px;text-align:right;">Jumlah (Rp)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${targetState.debts.length === 0 ? '<tr><td colspan="5" style="padding:6px 8px;color:#64748b;">Tidak ada transaksi pelunasan hutang.</td></tr>' : targetState.debts.map(d => `
+                  <tr><td style="padding:4px 8px;border-bottom:1px solid #f1f5f9;">${escapeHtml(d.tanggal)}</td><td style="padding:4px 8px;border-bottom:1px solid #f1f5f9;">${escapeHtml(d.toko)}</td><td style="padding:4px 8px;border-bottom:1px solid #f1f5f9;">${escapeHtml(d.keterangan)}</td><td style="padding:4px 8px;border-bottom:1px solid #f1f5f9;">${escapeHtml(d.metode)}</td><td style="padding:4px 8px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtRp(d.jumlah)}</td></tr>
+                `).join('')}
+                <tr style="background:#f8fafc;font-weight:700;"><td colspan="4" style="padding:6px 8px;">Total Penerimaan Bayar Hutang (Cash ${fmtRp(m.bayarHutangCash)})</td><td style="padding:6px 8px;text-align:right;">${fmtRp(m.bayarHutangCash + m.bayarHutangTF)}</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 8. Rincian Penjualan Lengkap -->
+          <div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin-bottom:14px;">
+            <div style="background:#16425b;color:#fff;padding:6px 10px;font-weight:700;">8. Rincian Detail Penjualan Lengkap (${targetState.sales.length} Transaksi)</div>
+            <table style="width:100%;border-collapse:collapse;font-size:10px;">
+              <thead>
+                <tr style="background:#f8fafc;border-bottom:1px solid #cbd5e1;">
+                  <th style="padding:5px 6px;text-align:left;">No</th>
+                  <th style="padding:5px 6px;text-align:left;">Pembeli / Toko</th>
+                  <th style="padding:5px 6px;text-align:right;">Qty</th>
+                  <th style="padding:5px 6px;text-align:right;">Modal</th>
+                  <th style="padding:5px 6px;text-align:right;">Jual</th>
+                  <th style="padding:5px 6px;text-align:right;">Total Jual</th>
+                  <th style="padding:5px 6px;text-align:right;">Total Modal</th>
+                  <th style="padding:5px 6px;text-align:right;">Laba</th>
+                  <th style="padding:5px 6px;text-align:center;">Bayar</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${targetState.sales.map((s, i) => `
+                  <tr>
+                    <td style="padding:4px 6px;border-bottom:1px solid #f1f5f9;">${i + 1}</td>
+                    <td style="padding:4px 6px;border-bottom:1px solid #f1f5f9;font-weight:600;">${escapeHtml(s.pembeli)}</td>
+                    <td style="padding:4px 6px;border-bottom:1px solid #f1f5f9;text-align:right;">${s.qty}</td>
+                    <td style="padding:4px 6px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtNum(s.modal)}</td>
+                    <td style="padding:4px 6px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtNum(s.jual)}</td>
+                    <td style="padding:4px 6px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtNum(s.qty * s.jual)}</td>
+                    <td style="padding:4px 6px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtNum(s.qty * s.modal)}</td>
+                    <td style="padding:4px 6px;border-bottom:1px solid #f1f5f9;text-align:right;">${fmtNum(s.qty * (s.jual - s.modal))}</td>
+                    <td style="padding:4px 6px;border-bottom:1px solid #f1f5f9;text-align:center;font-weight:700;">${escapeHtml(s.bayar)}</td>
+                  </tr>
+                `).join('')}
+                <tr style="background:#f8fafc;font-weight:700;">
+                  <td colspan="2" style="padding:6px;">Total (${targetState.sales.length} Transaksi)</td>
+                  <td style="padding:6px;text-align:right;">${m.totalQty}</td>
+                  <td style="padding:6px;text-align:right;">${fmtNum(m.totalQty ? m.totalModal / m.totalQty : 0)}</td>
+                  <td style="padding:6px;text-align:right;">${fmtNum(m.totalQty ? m.totalOmzet / m.totalQty : 0)}</td>
+                  <td style="padding:6px;text-align:right;">${fmtNum(m.totalOmzet)}</td>
+                  <td style="padding:6px;text-align:right;">${fmtNum(m.totalModal)}</td>
+                  <td style="padding:6px;text-align:right;">${fmtNum(m.labaKotor)}</td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 9. Ringkasan & Catatan -->
+          <div style="border:1px solid #cbd5e1;border-left:4px solid #16425b;border-radius:8px;padding:12px 14px;background:#f8fafc;page-break-inside:avoid;">
+            <div style="font-weight:800;color:#16425b;margin-bottom:6px;font-size:12px;">9. Ringkasan Keseluruhan &amp; Catatan untuk Kantor, ${escapeHtml(p.anggota1)}, dan ${escapeHtml(p.anggota2)}</div>
+            <ul style="margin:0;padding-left:16px;space-y:4px;">
+              <li><strong>Penjualan &amp; Stok:</strong> Terjual <strong>${m.totalQty} pcs</strong> dari ${p.stokAwal} pcs (sisa stok <strong>${m.sisaStok} pcs</strong>), total omzet <strong>${fmtRp(m.totalOmzet)}</strong>, total modal ${fmtRp(m.totalModal)}, keuntungan kotor <strong>${fmtRp(m.labaKotor)}</strong>.</li>
+              <li><strong>Bayar Hutang:</strong> Total <strong>${fmtRp(m.bayarHutangCash + m.bayarHutangTF)}</strong> (${debtText}).</li>
+              <li><strong>Catatan untuk Kantor:</strong> Total cash wajib disetor ke kantor sebesar <strong>${fmtRp(m.totalSetorKantor)}</strong>. Piutang baru (BB) tercatat <strong>${fmtRp(m.byMethod.BB.total)}</strong> (${bbText}) dengan sisa stok fisik ${m.sisaStok} pcs.</li>
+              <li><strong>Catatan untuk ${escapeHtml(p.anggota1)} &amp; ${escapeHtml(p.anggota2)}:</strong> Keuntungan bersih tim <strong>${fmtRp(m.keuntunganBersihTim)}</strong>, gaji bersih ${escapeHtml(p.anggota1)} <strong>${fmtRp(m.gajiBersih1)}</strong> dan ${escapeHtml(p.anggota2)} <strong>${fmtRp(m.gajiBersih2)}</strong>.</li>
+              ${targetState.notes ? `<li><strong>Catatan Tambahan:</strong> ${escapeHtml(targetState.notes)}</li>` : ''}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildOfficialArchiveHtml(targetState = state) {
+      const p = targetState.params;
+      const m = computeMetrics(targetState);
+      const bbList = targetState.sales.filter(s => s.bayar === 'BB');
+
+      return `
+        <div style="font-family:Arial,Helvetica,sans-serif;padding:28px 32px;color:#0f172a;font-size:11px;line-height:1.5;">
+          <h1 style="font-size:17px;font-weight:800;color:#16425b;border-bottom:2px solid #16425b;padding-bottom:6px;margin:0 0 6px 0;">
+            ARSIP LAPORAN PERJALANAN NGAMPAS — ${escapeHtml(p.produk.toUpperCase())}
+          </h1>
+          <p style="margin:0 0 14px 0;color:#475569;font-size:11px;">Dokumen Pertanggungjawaban Operasional &amp; Keuangan Lapangan diserahkan kepada Kantor.</p>
+
+          <!-- 1. Header & Identitas -->
+          <h2 style="font-size:13px;font-weight:700;color:#16425b;margin:14px 0 6px 0;">1. Header &amp; Identitas Perjalanan</h2>
+          <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:14px;">
+            <tr style="background:#16425b;color:#fff;"><th style="border:1px solid #cbd5e1;padding:6px 10px;text-align:left;width:42%;">Parameter Operasional</th><th style="border:1px solid #cbd5e1;padding:6px 10px;text-align:left;">Keterangan / Nilai</th></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Produk</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">${escapeHtml(p.produk)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Hari / Tanggal</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">${fmtDateIndo(p.tanggal)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Rute Perjalanan</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">${escapeHtml(p.rute)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Tim Lapangan</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">${escapeHtml(p.anggota1)} &amp; ${escapeHtml(p.anggota2)} (2 Orang, Bagi Hasil 50:50)</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Stok Awal Dibawa</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">${p.stokAwal} pcs</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Sisa Stok Pulang</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">${m.sisaStok} pcs (Terjual: ${m.totalQty} pcs)</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Harga Modal Default (HPP)</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">${fmtRp(p.hargaModalDefault)} / pcs</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Uang Saku Awal (Kas Kantor)</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">${fmtRp(p.uangSakuAwal)}</td></tr>
+          </table>
+
+          <!-- 2. Ringkasan Keuangan -->
+          <h2 style="font-size:13px;font-weight:700;color:#16425b;margin:14px 0 6px 0;">2. Ringkasan Keuangan, Gaji Tim &amp; Setoran Wajib ke Kantor</h2>
+          <table style="width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:14px;">
+            <tr style="background:#16425b;color:#fff;"><th style="border:1px solid #cbd5e1;padding:6px 10px;text-align:left;">Rincian Pos Keuangan</th><th style="border:1px solid #cbd5e1;padding:6px 10px;text-align:right;">Nilai Nominal (Rp)</th><th style="border:1px solid #cbd5e1;padding:6px 10px;text-align:left;">Keterangan</th></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Total Omzet Penjualan (${m.totalQty} pcs)</td><td style="border:1px solid #cbd5e1;padding:5px 10px;text-align:right;">${fmtRp(m.totalOmzet)}</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">Cash: ${fmtRp(m.byMethod.Cash.total)} (${m.byMethod.Cash.qty} pcs) | TF: ${fmtRp(m.byMethod.TF.total)} | BB: ${fmtRp(m.byMethod.BB.total)} (${m.byMethod.BB.qty} pcs)</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Total Modal Barang Terjual (HPP)</td><td style="border:1px solid #cbd5e1;padding:5px 10px;text-align:right;">${fmtRp(m.totalModal)}</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">${m.totalQty} pcs × modal satuan</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Selisih Keuntungan Kotor</td><td style="border:1px solid #cbd5e1;padding:5px 10px;text-align:right;">${fmtRp(m.labaKotor)}</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">Margin ${m.marginKotor.toFixed(1).replace('.', ',')}%</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Pengeluaran Bersama Tim</td><td style="border:1px solid #cbd5e1;padding:5px 10px;text-align:right;">(${fmtRp(m.expBersama)})</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">Beban operasional bersama</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Keuntungan Bersih Tim</td><td style="border:1px solid #cbd5e1;padding:5px 10px;text-align:right;font-weight:700;">${fmtRp(m.keuntunganBersihTim)}</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">Total laba tim sebelum pembagian</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Gaji Bersih: ${escapeHtml(p.anggota1)}</td><td style="border:1px solid #cbd5e1;padding:5px 10px;text-align:right;">${fmtRp(m.gajiBersih1)}</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">Hak 50% (Potongan Pribadi: ${fmtRp(m.expPribadi1)})</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Gaji Bersih: ${escapeHtml(p.anggota2)}</td><td style="border:1px solid #cbd5e1;padding:5px 10px;text-align:right;">${fmtRp(m.gajiBersih2)}</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">Hak 50% (Potongan Pribadi: ${fmtRp(m.expPribadi2)})</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Total Pengeluaran Kas Lapangan</td><td style="border:1px solid #cbd5e1;padding:5px 10px;text-align:right;">${fmtRp(m.totalExpKas)}</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">Kantor ${fmtRp(m.expKantor)} + Bersama ${fmtRp(m.expBersama)} + Pribadi ${fmtRp(m.expPribadi1 + m.expPribadi2)}</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Penerimaan Bayar Hutang (Cash)</td><td style="border:1px solid #cbd5e1;padding:5px 10px;text-align:right;">${fmtRp(m.bayarHutangCash)}</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">Pelunasan tagihan piutang tunai</td></tr>
+            <tr><td style="border:1px solid #cbd5e1;padding:5px 10px;font-weight:700;">Sisa Kas di Tangan (Sebelum Gaji)</td><td style="border:1px solid #cbd5e1;padding:5px 10px;text-align:right;">${fmtRp(m.sisaCashDiTangan)}</td><td style="border:1px solid #cbd5e1;padding:5px 10px;">Uang saku + Cash penjualan + Tagihan tunai – Pengeluaran kas</td></tr>
+            <tr style="background:#eef2ff;"><td style="border:1px solid #cbd5e1;padding:6px 10px;font-weight:800;color:#1e1b4b;">TOTAL CASH WAJIB DISETOR</td><td style="border:1px solid #cbd5e1;padding:6px 10px;text-align:right;font-weight:800;color:#1e1b4b;">${fmtRp(m.totalSetorKantor)}</td><td style="border:1px solid #cbd5e1;padding:6px 10px;font-weight:700;">Kas di tangan dikurangi Hak Gaji Tim (${fmtRp(m.totalGajiBersih)})</td></tr>
+          </table>
+
+          <!-- 3. Rincian Pengeluaran -->
+          <h2 style="font-size:13px;font-weight:700;color:#16425b;margin:14px 0 6px 0;page-break-inside:avoid;">3. Rincian Pengeluaran Perjalanan</h2>
+          <table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:14px;">
+            <tr style="background:#16425b;color:#fff;"><th style="border:1px solid #cbd5e1;padding:5px 8px;">No</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">Tanggal</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">Kategori</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">Keterangan</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">Ditanggung Oleh</th><th style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">Jumlah (Rp)</th></tr>
+            ${targetState.expenses.map((e, i) => {
+              const payer = e.ditanggung === 'Pribadi1' ? `Pribadi ${p.anggota1}` : e.ditanggung === 'Pribadi2' ? `Pribadi ${p.anggota2}` : e.ditanggung;
+              return `<tr><td style="border:1px solid #cbd5e1;padding:4px 8px;text-align:center;">${i + 1}</td><td style="border:1px solid #cbd5e1;padding:4px 8px;">${escapeHtml(e.tanggal)}</td><td style="border:1px solid #cbd5e1;padding:4px 8px;">${escapeHtml(e.kategori)}</td><td style="border:1px solid #cbd5e1;padding:4px 8px;">${escapeHtml(e.keterangan)}</td><td style="border:1px solid #cbd5e1;padding:4px 8px;">${escapeHtml(payer)}</td><td style="border:1px solid #cbd5e1;padding:4px 8px;text-align:right;">${fmtRp(e.jumlah)}</td></tr>`;
+            }).join('')}
+            <tr style="background:#f8fafc;font-weight:700;"><td colspan="5" style="border:1px solid #cbd5e1;padding:5px 8px;">Total Beban Kas (Kantor ${fmtRp(m.expKantor)} + Bersama ${fmtRp(m.expBersama)})</td><td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${fmtRp(m.totalExpKas)}</td></tr>
+          </table>
+
+          <!-- 4. Rincian Pelunasan Hutang -->
+          <h2 style="font-size:13px;font-weight:700;color:#16425b;margin:14px 0 6px 0;page-break-inside:avoid;">4. Rincian Pelunasan Hutang / Bayar Hutang</h2>
+          <table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:14px;">
+            <tr style="background:#16425b;color:#fff;"><th style="border:1px solid #cbd5e1;padding:5px 8px;">No</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">Tanggal</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">Nama Toko / Pembeli</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">Keterangan</th><th style="border:1px solid #cbd5e1;padding:5px 8px;">Metode Bayar</th><th style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">Jumlah (Rp)</th></tr>
+            ${targetState.debts.length === 0 ? '<tr><td colspan="6" style="border:1px solid #cbd5e1;padding:5px 8px;color:#64748b;">Tidak ada transaksi pelunasan hutang.</td></tr>' : targetState.debts.map((d, i) => `
+              <tr><td style="border:1px solid #cbd5e1;padding:4px 8px;text-align:center;">${i + 1}</td><td style="border:1px solid #cbd5e1;padding:4px 8px;">${escapeHtml(d.tanggal)}</td><td style="border:1px solid #cbd5e1;padding:4px 8px;">${escapeHtml(d.toko)}</td><td style="border:1px solid #cbd5e1;padding:4px 8px;">${escapeHtml(d.keterangan)}</td><td style="border:1px solid #cbd5e1;padding:4px 8px;">${escapeHtml(d.metode)}</td><td style="border:1px solid #cbd5e1;padding:4px 8px;text-align:right;">${fmtRp(d.jumlah)}</td></tr>
+            `).join('')}
+            <tr style="background:#f8fafc;font-weight:700;"><td colspan="5" style="border:1px solid #cbd5e1;padding:5px 8px;">Penerimaan Pelunasan Hutang (Cash)</td><td style="border:1px solid #cbd5e1;padding:5px 8px;text-align:right;">${fmtRp(m.bayarHutangCash)}</td></tr>
+          </table>
+
+          <!-- 5. Rincian Penjualan Lengkap -->
+          <h2 style="font-size:13px;font-weight:700;color:#16425b;margin:14px 0 6px 0;">5. Rincian Penjualan Lengkap</h2>
+          <table style="width:100%;border-collapse:collapse;font-size:10px;margin-bottom:14px;">
+            <tr style="background:#16425b;color:#fff;"><th style="border:1px solid #cbd5e1;padding:5px 6px;">No</th><th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:left;">Pembeli / Toko</th><th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">Qty</th><th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">Modal/pcs</th><th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">Jual/pcs</th><th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">Total Jual</th><th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">Total Modal</th><th style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">Laba</th><th style="border:1px solid #cbd5e1;padding:5px 6px;">Bayar</th></tr>
+            ${targetState.sales.map((s, i) => `
+              <tr>
+                <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${i + 1}</td>
+                <td style="border:1px solid #cbd5e1;padding:4px 6px;">${escapeHtml(s.pembeli)}</td>
+                <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:right;">${s.qty}</td>
+                <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:right;">${fmtRp(s.modal)}</td>
+                <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:right;">${fmtRp(s.jual)}</td>
+                <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:right;">${fmtRp(s.qty * s.jual)}</td>
+                <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:right;">${fmtRp(s.qty * s.modal)}</td>
+                <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:right;">${fmtRp(s.qty * (s.jual - s.modal))}</td>
+                <td style="border:1px solid #cbd5e1;padding:4px 6px;text-align:center;">${escapeHtml(s.bayar)}</td>
+              </tr>
+            `).join('')}
+            <tr style="background:#f8fafc;font-weight:700;">
+              <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:center;">Total</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 6px;">${targetState.sales.length} Transaksi</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">${m.totalQty}</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">${fmtRp(m.totalQty ? m.totalModal / m.totalQty : 0)}</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">${fmtRp(m.totalQty ? m.totalOmzet / m.totalQty : 0)}</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">${fmtRp(m.totalOmzet)}</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">${fmtRp(m.totalModal)}</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:right;">${fmtRp(m.labaKotor)}</td>
+              <td style="border:1px solid #cbd5e1;padding:5px 6px;text-align:center;">-</td>
+            </tr>
+          </table>
+
+          <!-- 6. Daftar Piutang Baru & Catatan Arsip -->
+          <div style="page-break-inside:avoid;">
+            <h2 style="font-size:13px;font-weight:700;color:#16425b;margin:14px 0 6px 0;">6. Daftar Piutang Baru (BB) &amp; Catatan Arsip Kantor</h2>
+            <p style="font-weight:700;margin:4px 0;">Daftar Piutang Baru / Belum Bayar (BB)</p>
+            <ul style="margin:0 0 8px 0;padding-left:18px;">
+              ${bbList.length === 0 ? '<li>Tidak ada piutang baru (BB).</li>' : bbList.map(s => `<li>${escapeHtml(s.pembeli)}: ${s.qty} pcs (${fmtRp(s.qty * s.jual)})</li>`).join('')}
+              <li><strong>Total Piutang Baru Tercatat: ${fmtRp(m.byMethod.BB.total)} (${m.byMethod.BB.qty} pcs)</strong></li>
+            </ul>
+            <p style="font-weight:700;margin:4px 0;">Catatan untuk Kantor</p>
+            <ul style="margin:0 0 8px 0;padding-left:18px;">
+              <li><strong>Total Uang Setoran Bersih:</strong> Dana tunai fisik yang diserahkan ke kasir kantor sebesar <strong>${fmtRp(m.totalSetorKantor)}</strong>.</li>
+              <li><strong>Fisik Barang:</strong> Sisa stok fisik ${escapeHtml(p.produk.toLowerCase())} yang dikembalikan ke gudang adalah sebanyak <strong>${m.sisaStok} pcs</strong>.</li>
+            </ul>
+            <p style="font-weight:700;margin:4px 0;">Catatan untuk Tim (${escapeHtml(p.anggota1)} &amp; ${escapeHtml(p.anggota2)})</p>
+            <ul style="margin:0 0 12px 0;padding-left:18px;">
+              <li>Keuntungan kotor ${fmtRp(m.labaKotor)} dikurangi beban bersama ${fmtRp(m.expBersama)} menghasilkan keuntungan bersih tim <strong>${fmtRp(m.keuntunganBersihTim)}</strong> (<strong>${fmtRp(m.gajiBersih1)}</strong> untuk ${escapeHtml(p.anggota1)} dan <strong>${fmtRp(m.gajiBersih2)}</strong> untuk ${escapeHtml(p.anggota2)}).</li>
+              ${targetState.notes ? `<li>${escapeHtml(targetState.notes)}</li>` : ''}
+            </ul>
+
+            <!-- 7. Kolom Pengesahan / Tanda Terima Arsip Kantor -->
+            <h2 style="font-size:13px;font-weight:700;color:#16425b;margin:14px 0 6px 0;">7. Kolom Pengesahan / Tanda Terima Arsip Kantor</h2>
+            <table style="width:100%;border-collapse:collapse;font-size:10.5px;">
+              <tr style="background:#f8fafc;">
+                <th style="border:1px solid #cbd5e1;padding:7px 10px;width:50%;text-align:center;">Yang Menyerahkan (Tim Ngampas)</th>
+                <th style="border:1px solid #cbd5e1;padding:7px 10px;width:50%;text-align:center;">Diterima Oleh (Pihak Kantor)</th>
+              </tr>
+              <tr>
+                <td style="border:1px solid #cbd5e1;padding:28px 12px 10px 12px;text-align:center;">
+                  <strong>${escapeHtml(p.anggota1)} &amp; ${escapeHtml(p.anggota2)}</strong><br/>
+                  <span style="color:#64748b;font-size:10px;">Tim Operasional Lapangan</span>
+                </td>
+                <td style="border:1px solid #cbd5e1;padding:28px 12px 10px 12px;text-align:center;">
+                  Nama: _______________________<br/>
+                  Tanggal: ______________
+                </td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function triggerBlobOrShareDownload(blob, fileName, successMsg) {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile && navigator.canShare && typeof File !== 'undefined') {
+        try {
+          const file = new File([blob], fileName, { type: blob.type });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: fileName });
+            showToast(successMsg);
+            return;
+          }
+        } catch (err) {
+          // Jika user membatalkan Share atau gagal, lanjutkan dengan unduhan langsung
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast(successMsg);
+    }
+
+    async function generatePdfReport(mode = 'visual', targetState = state) {
+      const statusEl = document.getElementById('pdf-generating-status');
+      if (statusEl) statusEl.classList.remove('hidden');
+
+      const p = targetState.params;
+      const htmlContent = mode === 'arsip' ? buildOfficialArchiveHtml(targetState) : buildVisualPdfHtml(targetState);
+      const filePrefix = mode === 'arsip' ? 'Arsip_Laporan_Ngampas' : 'Laporan_Perjalanan_Ngampas';
+      const fileName = `${filePrefix}_${p.tanggal}.pdf`;
+
+      if (typeof html2pdf !== 'undefined') {
+        const sandbox = document.getElementById('pdf-render-sandbox');
+        sandbox.innerHTML = htmlContent;
+        try {
+          const worker = html2pdf().set({
+            margin: [8, 6, 8, 6],
+            filename: fileName,
+            image: { type: 'jpeg', quality: 0.96 },
+            html2canvas: { scale: 2, useCORS: true, logging: false },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          }).from(sandbox);
+
+          const pdfBlob = await worker.outputPdf('blob');
+          sandbox.innerHTML = '';
+          if (statusEl) statusEl.classList.add('hidden');
+          document.getElementById('modal-pdf').classList.add('hidden');
+          triggerBlobOrShareDownload(pdfBlob, fileName, `PDF "${fileName}" berhasil dibuat`);
+          return;
+        } catch (err) {
+          sandbox.innerHTML = '';
+        }
+      }
+
+      // Fallback offline jika html2pdf belum ter-cache sama sekali: buka jendela cetak / print sistem
+      if (statusEl) statusEl.classList.add('hidden');
+      document.getElementById('modal-pdf').classList.add('hidden');
+      const printWin = window.open('', '_blank');
+      if (printWin) {
+        printWin.document.write(`<!DOCTYPE html><html><head><title>${fileName}</title></head><body>${htmlContent}<script>window.onload=function(){window.print();}<\/script></body></html>`);
+        printWin.document.close();
+      } else {
+        window.print();
+      }
+    }
+
+    function downloadArchiveDocFile(targetState = state) {
+      const p = targetState.params;
+      const bodyHtml = buildOfficialArchiveHtml(targetState);
+      const docHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Arsip Laporan Ngampas</title></head><body>${bodyHtml}</body></html>`;
+      const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
+      const fileName = `Arsip_Laporan_Ngampas_${p.tanggal}.doc`;
+      document.getElementById('modal-pdf').classList.add('hidden');
+      triggerBlobOrShareDownload(blob, fileName, `Dokumen Arsip "${fileName}" diunduh`);
+    }
+
+    /* ================= 4. GEMINI-STYLE NATURAL COMMAND PARSER & ASSISTANT ================= */
+
+    function parseIndonesianMoney(rawStr) {
+      if (!rawStr) return null;
+      let s = rawStr.toLowerCase().replace(/\s+/g, '').replace(/^rp/, '');
+      let mult = 1;
+      if (/(juta|jt)$/.test(s)) {
+        mult = 1000000;
+        s = s.replace(/(juta|jt)$/, '');
+      } else if (/(ribu|rb|k)$/.test(s)) {
+        mult = 1000;
+        s = s.replace(/(ribu|rb|k)$/, '');
+      }
+      if (mult > 1) {
+        s = s.replace(',', '.');
+        const val = parseFloat(s);
+        return isNaN(val) ? null : Math.round(val * mult);
+      } else {
+        s = s.replace(/\./g, '').replace(/,/g, '');
+        const val = parseFloat(s);
+        return isNaN(val) ? null : Math.round(val);
+      }
+    }
+
+    function detectCategory(desc) {
+      const d = desc.toLowerCase();
+      if (/(bensin|minyak|solar|pertalite|pertamax|bbm|angin|tambal|oli|parkir|tol|servis)/.test(d)) {
+        return 'BBM & Transportasi';
+      }
+      if (/(makan|minum|kopi|teh|bakso|mie|gorengan|nasi|rokok|alfamart|indomaret|air|es|snack|sarapan)/.test(d)) {
+        return 'Makan & Minum';
+      }
+      return 'Lain-lain';
+    }
+
+    function titleCase(str) {
+      return str.trim().replace(/\s+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function buildGeminiQueryResponse(lower) {
+      const m = computeMetrics();
+      const p = state.params;
+
+      if (/^(halo|hai|hi|assalamualaikum|pagi|siang|sore|malam|tes|test)\b/.test(lower) && lower.length < 30) {
+        return `Halo! Saya asisten **NgampasFlow**. Saat ini perjalanan **${p.produk}** (${p.rute}) mencatat omzet **${fmtRp(m.totalOmzet)}** dengan sisa stok **${m.sisaStok} pcs**. Ada transaksi baru yang mau dicatat, simpan arsip, atau unduh PDF?`;
+      }
+
+      if (/^(bantuan|help|cara pakai|perintah|panduan|bisa apa)\b/.test(lower)) {
+        return [
+          `Saya bisa langsung mencatat transaksi ke tabel, menyimpan arsip, mengunduh PDF, maupun menjawab analisis laporan:`,
+          `• **Catat Penjualan**: \`Toko Berkah 5 pcs cash\` atau \`Abang Pelita 10 pcs BB\``,
+          `• **Catat Pengeluaran**: \`Isi bensin 100rb kantor\` atau \`Makan siang 45rb bersama\``,
+          `• **Bayar Hutang**: \`Bayar hutang Darul 1.5jt cash\``,
+          `• **PDF & Arsip**: \`Unduh PDF\`, \`Download PDF Arsip\`, \`Simpan ke arsip\`, \`Buka arsip\``,
+          `• **Tanya Laporan**: \`Siapa yang belum bayar?\`, \`Toko paling laris?\`, \`Berapa setoran kantor?\``
+        ].join('\n');
+      }
+
+      if (/(belum bayar|piutang|hutang baru|bon|\bbb\b)/.test(lower)) {
+        const bbList = state.sales.filter(s => s.bayar === 'BB');
+        if (bbList.length === 0) {
+          return `Kabar baik! Belum ada transaksi **BB (Belum Bayar / Piutang)** pada perjalanan ini. Semua penjualan sudah Cash atau TF.`;
+        }
+        const lines = bbList.map((s, i) => `${i + 1}. **${s.pembeli}** — ${s.qty} pcs (**${fmtRp(s.qty * s.jual)}**)`);
+        return [
+          `Tercatat **${bbList.length} toko/pembeli** dengan status **BB (Belum Bayar)** senilai total **${fmtRp(m.byMethod.BB.total)}** (${m.byMethod.BB.qty} pcs):`,
+          ...lines,
+          `\nJika salah satu sudah melunasi di perjalanan ini, ketik misalnya: \`Ubah ${bbList[0].pembeli} jadi cash\`.`
+        ].join('\n');
+      }
+
+      if (/(sisa stok|stok|terjual berapa|berapa pcs)/.test(lower)) {
+        return `Dari stok awal **${p.stokAwal} pcs**, sudah terjual **${m.totalQty} pcs** (${state.sales.length} transaksi), sehingga **sisa stok fisik di kendaraan saat ini adalah ${m.sisaStok} pcs**.`;
+      }
+
+      if (/(pengeluaran|biaya|habis berapa|ongkos)/.test(lower)) {
+        return [
+          `Rincian pengeluaran perjalanan **${p.rute}** (Total **${fmtRp(m.totalExpKas)}**):`,
+          `• **Bersama (Potong Untung)**: ${fmtRp(m.expBersama)}`,
+          `• **Kantor / Titipan**: ${fmtRp(m.expKantor)}`,
+          `• **Pribadi ${p.anggota1}**: ${fmtRp(m.expPribadi1)}`,
+          `• **Pribadi ${p.anggota2}**: ${fmtRp(m.expPribadi2)}`
+        ].join('\n');
+      }
+
+      if (/(laris|terbanyak|terbesar|analisis|analisa|performa)/.test(lower)) {
+        if (state.sales.length === 0) return `Belum ada data penjualan untuk dianalisis.`;
+        const sorted = [...state.sales].sort((a, b) => b.qty - a.qty).slice(0, 3);
+        const topLines = sorted.map((s, i) => `${i + 1}. **${s.pembeli}** (${s.qty} pcs • ${fmtRp(s.qty * s.jual)} • ${s.bayar})`);
+        return [
+          `Analisis singkat penjualan perjalanan ini (Margin kotor **${m.marginKotor.toFixed(1).replace('.', ',')}%**):`,
+          `• **Top 3 Pembeli Terbanyak**:`,
+          ...topLines,
+          `• **Komposisi Bayar**: Cash ${fmtRp(m.byMethod.Cash.total)} (${m.byMethod.Cash.qty} pcs), TF ${fmtRp(m.byMethod.TF.total)} (${m.byMethod.TF.qty} pcs), BB ${fmtRp(m.byMethod.BB.total)} (${m.byMethod.BB.qty} pcs).`
+        ].join('\n');
+      }
+
+      return [
+        `Berikut rekap terkini perjalanan **${p.produk}** (${p.rute}):`,
+        `• **Total Omzet**: ${fmtRp(m.totalOmzet)} (${m.totalQty} pcs terjual, sisa stok **${m.sisaStok} pcs**)`,
+        `• **Gaji Bersih Tim**: ${fmtRp(m.totalGajiBersih)} (${p.anggota1} ${fmtRp(m.gajiBersih1)}, ${p.anggota2} ${fmtRp(m.gajiBersih2)})`,
+        `• **Sisa Cash di Tangan**: ${fmtRp(m.sisaCashDiTangan)}`,
+        `• **Setoran Wajib ke Kantor**: **${fmtRp(m.totalSetorKantor)}**`
+      ].join('\n');
+    }
+
+    function processChatCommand(inputText) {
+      const raw = inputText.trim();
+      if (!raw) return;
+
+      if (promptHistory[promptHistory.length - 1] !== raw) {
+        promptHistory.push(raw);
+      }
+      promptHistoryIdx = promptHistory.length;
+
+      const prevSnapshot = JSON.stringify({
+        params: state.params,
+        sales: state.sales,
+        expenses: state.expenses,
+        debts: state.debts,
+        notes: state.notes || ''
+      });
+
+      state.history.push({ id: uid('u'), role: 'user', text: raw });
+
+      const typingId = uid('typing');
+      state.history.push({ id: typingId, role: 'typing' });
+      renderChat();
+
+      setTimeout(() => {
+        state.history = state.history.filter(item => item.id !== typingId);
+        const lower = raw.toLowerCase();
+
+        // Aksi Cepat PDF & Arsip lewat Chat
+        if (/^(unduh|download|buat|cetak|ekspor|export)\s*(laporan\s*)?(pdf|arsip|doc|word)/i.test(lower)) {
+          const isArsipMode = /\barsip\b/i.test(lower);
+          const isDocMode = /\b(doc|word)\b/i.test(lower);
+          if (isDocMode) {
+            downloadArchiveDocFile(state);
+            state.history.push({
+              id: uid('a'),
+              role: 'assistant',
+              text: `Siap! File dokumen arsip **Arsip_Laporan_Ngampas_${state.params.tanggal}.doc** sudah dibuat dan siap dibuka di Word/Docs.`,
+              actions: [{ type: 'info', label: 'Unduh Dokumen Arsip (.doc)' }]
+            });
+          } else {
+            generatePdfReport(isArsipMode ? 'arsip' : 'visual', state);
+            state.history.push({
+              id: uid('a'),
+              role: 'assistant',
+              text: `Siap! Sedang menyusun file **${isArsipMode ? 'PDF Arsip Laporan Kantor (7 Bagian + Tanda Terima)' : 'PDF Laporan Perjalanan Lengkap (6 Bagian + Grafik)'}** untuk diunduh atau dibagikan.`,
+              actions: [{ type: 'info', label: isArsipMode ? 'Unduh PDF Arsip Kantor' : 'Unduh PDF Laporan' }]
+            });
+          }
+          saveState();
+          renderAll();
+          return;
+        }
+
+        if (/^(simpan|arsipkan)\s*(ke\s*)?arsip/i.test(lower)) {
+          const arc = archiveCurrentTrip(true);
+          state.history.push({
+            id: uid('a'),
+            role: 'assistant',
+            text: `Laporan perjalanan **${arc.summary.rute}** (${fmtDateIndo(arc.summary.tanggal)}) berhasil disimpan ke **Arsip Perangkat** (Total ${archives.length} arsip tersimpan). Anda bisa membukanya kapan saja lewat tombol **Arsip** di atas.`,
+            actions: [{ type: 'info', label: `Tersimpan ke Arsip (${archives.length})` }]
+          });
+          saveState();
+          renderAll();
+          return;
+        }
+
+        if (/^(buka|lihat|daftar)\s*arsip/i.test(lower)) {
+          openArchiveModal();
+          state.history.push({
+            id: uid('a'),
+            role: 'assistant',
+            text: `Jendela **Arsip Laporan Perjalanan** sudah dibuka (${archives.length} arsip tersimpan).`,
+            actions: []
+          });
+          saveState();
+          renderAll();
+          return;
+        }
+
+        const isQuestionOrChat =
+          (/^(halo|hai|hi|assalamualaikum|pagi|siang|sore|malam|tes|test|bantuan|help|cara pakai|panduan|bisa apa|berapa|cek|rekap|ringkasan|status|laporan|total|siapa|stok|sisa stok|pengeluaran|biaya|analisis|analisa|toko)\b/.test(lower) ||
+            raw.endsWith('?')) &&
+          !/\b(\d+\s*(?:pcs|pc|bungkus|bks|pack|kotak|box)|jual|beli|bayar\s*hutang|pelunasan|isi\s*bensin|isi\s*minyak|ubah|ganti|atur|hapus)\b/.test(lower);
+
+        if (isQuestionOrChat) {
+          const reply = buildGeminiQueryResponse(lower);
+          state.history.push({ id: uid('a'), role: 'assistant', text: reply, actions: [] });
+          saveState();
+          renderAll();
+          return;
+        }
+
+        if (/^(undo|batalkan|batal|hapus (transaksi|input) terakhir)/.test(lower)) {
+          const keys = Object.keys(actionSnapshots);
+          if (keys.length > 0) {
+            const lastKey = keys[keys.length - 1];
+            const snap = JSON.parse(actionSnapshots[lastKey]);
+            state.params = snap.params;
+            state.sales = snap.sales;
+            state.expenses = snap.expenses;
+            state.debts = snap.debts;
+            state.notes = snap.notes || '';
+            delete actionSnapshots[lastKey];
+            state.history.push({
+              id: uid('a'),
+              role: 'assistant',
+              text: 'Perintah terakhir berhasil dibatalkan dan lembar kerja dikembalikan ke kondisi sebelumnya.',
+              actions: [{ type: 'info', label: 'Undo Berhasil' }]
+            });
+          } else {
+            state.history.push({
+              id: uid('a'),
+              role: 'assistant',
+              text: 'Belum ada perubahan terbaru yang bisa di-undo.',
+              actions: []
+            });
+          }
+          saveState();
+          renderAll();
+          return;
+        }
+
+        const segments = raw
+          .split(/\n|;|,(?=\s*(?:jual|beli|masuk|bayar|pelunasan|lunasi|isi|makan|minum|stok|uang|rute|tim|produk|harga|tanggal|hapus|ubah|ganti|atur|catat|toko|kk|kak|abang|amak|bude|ibuk|apak|pak|bu)\b)/i)
+          .map(s => s.trim())
+          .filter(Boolean);
+
+        const actions = [];
+        const unrecognized = [];
+
+        for (const seg of segments) {
+          const res = parseSingleSegment(seg);
+          if (res) {
+            actions.push(res);
+          } else {
+            unrecognized.push(seg);
+          }
+        }
+
+        const msgId = uid('a');
+        if (actions.length > 0) {
+          actionSnapshots[msgId] = prevSnapshot;
+          const m = computeMetrics();
+          let replyText = `Siap, **${actions.length} perubahan** sudah saya catat ke lembar kerja.`;
+          if (unrecognized.length > 0) {
+            replyText += `\n\nBagian yang belum terbaca: _"${unrecognized.join('", "')}"_ (coba sertakan jumlah pcs atau nominal rupiah).`;
+          }
+          replyText += `\n\nUpdate terbaru → Omzet **${fmtRp(m.totalOmzet)}** • Sisa Stok **${m.sisaStok} pcs** • Setor Kantor **${fmtRp(m.totalSetorKantor)}**`;
+          state.history.push({
+            id: msgId,
+            role: 'assistant',
+            text: replyText,
+            actions
+          });
+        } else {
+          state.history.push({
+            id: msgId,
+            role: 'assistant',
+            text: `Saya belum menangkap instruksi transaksi dari kalimat tersebut. Coba ketik seperti contoh berikut:\n• **Penjualan**: \`Jual ke Toko Berkah 5 pcs cash\` atau \`Abang Pelita 10 pcs BB\`\n• **Pengeluaran**: \`Isi bensin 100rb kantor\` atau \`Makan siang 45rb bersama\`\n• **Bayar Hutang**: \`Bayar hutang Darul 1.5jt cash\`\n• **PDF & Arsip**: \`Unduh PDF\`, \`Download PDF Arsip\`, \`Simpan ke arsip\`\n• **Tanya Laporan**: \`Siapa yang belum bayar?\` atau \`Cek rekap\``,
+            actions: []
+          });
+        }
+
+        saveState();
+        renderAll();
+      }, 180);
+    }
+
+    function parseSingleSegment(seg) {
+      const s = seg.trim();
+      const l = s.toLowerCase();
+      const p = state.params;
+
+      if (/^(?:catat|catatan|tambah catatan)\s*[:\-]?\s+(.+)$/i.test(s)) {
+        const noteText = s.replace(/^(?:catat|catatan|tambah catatan)\s*[:\-]?\s+/i, '').trim();
+        state.notes = state.notes ? (state.notes + '\n' + noteText) : noteText;
+        return { type: 'param', label: `Catatan ditambahkan: "${noteText}"` };
+      }
+      if (/^hapus\s+catatan$/i.test(l)) {
+        state.notes = '';
+        return { type: 'delete', label: 'Catatan tambahan dikosongkan' };
+      }
+
+      const changeMethodMatch = s.match(/^(?:ubah|ganti|set)\s+(?:status|metode|pembayaran)?\s*(.+?)\s+(?:jadi|ke|menjadi)\s+(cash|tunai|tf|transfer|bb|belum\s*bayar|lunas)\b/i);
+      if (changeMethodMatch) {
+        const target = changeMethodMatch[1].trim().toLowerCase();
+        const rawMethod = changeMethodMatch[2].toLowerCase();
+        const newMethod = /(tf|transfer)/.test(rawMethod) ? 'TF' : /(bb|belum)/.test(rawMethod) ? 'BB' : 'Cash';
+        const found = state.sales.find(x => x.pembeli.toLowerCase().includes(target));
+        if (found) {
+          const oldMethod = found.bayar;
+          found.bayar = newMethod;
+          return { type: 'sale', label: `Ubah Bayar: ${found.pembeli} (${oldMethod} → ${newMethod})` };
+        }
+      }
+
+      const delMatch = l.match(/^hapus\s+(?:penjualan|jual|pengeluaran|biaya|hutang|bayar hutang)?\s*(.+)$/i);
+      if (delMatch) {
+        const target = delMatch[1].trim();
+        const sIdx = state.sales.findIndex(x => x.pembeli.toLowerCase().includes(target));
+        if (sIdx !== -1) {
+          const removed = state.sales.splice(sIdx, 1)[0];
+          return { type: 'delete', label: `Hapus Penjualan: ${removed.pembeli} (${removed.qty} pcs)` };
+        }
+        const eIdx = state.expenses.findIndex(x => x.keterangan.toLowerCase().includes(target));
+        if (eIdx !== -1) {
+          const removed = state.expenses.splice(eIdx, 1)[0];
+          return { type: 'delete', label: `Hapus Pengeluaran: ${removed.keterangan} (${fmtRp(removed.jumlah)})` };
+        }
+        const dIdx = state.debts.findIndex(x => x.toko.toLowerCase().includes(target));
+        if (dIdx !== -1) {
+          const removed = state.debts.splice(dIdx, 1)[0];
+          return { type: 'delete', label: `Hapus Bayar Hutang: ${removed.toko} (${fmtRp(removed.jumlah)})` };
+        }
+        return null;
+      }
+
+      if (/^(?:atur|ubah|set|ganti)?\s*stok\s*(?:awal)?\s*(?:jadi|=|:)?\s*(\d+)/i.test(l)) {
+        const val = parseInt(l.match(/(\d+)/)[1], 10);
+        p.stokAwal = val;
+        return { type: 'param', label: `Stok Awal diatur jadi ${val} pcs` };
+      }
+      if (/^(?:atur|ubah|set|ganti)?\s*uang\s*saku\s*(?:awal)?\s*(?:jadi|=|:)?\s*(.+)$/i.test(l)) {
+        const m = l.match(/uang\s*saku\s*(?:awal)?\s*(?:jadi|=|:)?\s*(.+)$/i);
+        const val = parseIndonesianMoney(m[1]);
+        if (val !== null) {
+          p.uangSakuAwal = val;
+          return { type: 'param', label: `Uang Saku Awal diatur jadi ${fmtRp(val)}` };
+        }
+      }
+      if (/^(?:atur|ubah|set|ganti)?\s*harga\s*modal\s*(?:default)?\s*(?:jadi|=|:)?\s*(.+)$/i.test(l)) {
+        const m = l.match(/harga\s*modal\s*(?:default)?\s*(?:jadi|=|:)?\s*(.+)$/i);
+        const val = parseIndonesianMoney(m[1]);
+        if (val !== null) {
+          p.hargaModalDefault = val;
+          return { type: 'param', label: `Harga Modal Default jadi ${fmtRp(val)}/pcs` };
+        }
+      }
+      if (/^(?:atur|ubah|set|ganti)?\s*harga\s*jual\s*(?:default)?\s*(?:jadi|=|:)?\s*(.+)$/i.test(l)) {
+        const m = l.match(/harga\s*jual\s*(?:default)?\s*(?:jadi|=|:)?\s*(.+)$/i);
+        const val = parseIndonesianMoney(m[1]);
+        if (val !== null) {
+          p.hargaJualDefault = val;
+          return { type: 'param', label: `Harga Jual Default jadi ${fmtRp(val)}/pcs` };
+        }
+      }
+      if (/^(?:atur|ubah|set|ganti)?\s*tanggal\s*(?:jadi|=|:)?\s*(\d{4}-\d{2}-\d{2})$/i.test(s)) {
+        const val = s.match(/(\d{4}-\d{2}-\d{2})/)[1];
+        p.tanggal = val;
+        return { type: 'param', label: `Tanggal Trip: ${fmtDateIndo(val)}` };
+      }
+      if (/^(?:atur|ubah|set|ganti)?\s*rute\s*(?:jadi|=|:)?\s*(.+)$/i.test(s)) {
+        const val = s.replace(/^(?:atur|ubah|set|ganti)?\s*rute\s*(?:jadi|=|:)?\s*/i, '').trim();
+        if (val) {
+          p.rute = val;
+          return { type: 'param', label: `Rute: ${val}` };
+        }
+      }
+      if (/^(?:atur|ubah|set|ganti)?\s*produk\s*(?:jadi|=|:)?\s*(.+)$/i.test(s)) {
+        const val = s.replace(/^(?:atur|ubah|set|ganti)?\s*produk\s*(?:jadi|=|:)?\s*/i, '').trim();
+        if (val) {
+          p.produk = titleCase(val);
+          return { type: 'param', label: `Produk: ${p.produk}` };
+        }
+      }
+      if (/^(?:atur|ubah|set|ganti)?\s*tim\s*(?:jadi|=|:)?\s*(.+)$/i.test(s)) {
+        const val = s.replace(/^(?:atur|ubah|set|ganti)?\s*tim\s*(?:jadi|=|:)?\s*/i, '').trim();
+        const parts = val.split(/\s*(?:&|,|dan)\s*/i).filter(Boolean);
+        if (parts.length >= 2) {
+          p.anggota1 = titleCase(parts[0]);
+          p.anggota2 = titleCase(parts[1]);
+          return { type: 'param', label: `Tim: ${p.anggota1} & ${p.anggota2}` };
+        }
+      }
+
+      if (/(bayar\s*hutang|pelunasan|cicil\s*hutang|lunasi|bayar\s*piutang)/i.test(l)) {
+        const moneyMatch = s.match(/(?:rp\s*)?\d[\d.,]*\s*(?:jt|juta|rb|ribu|k)?\b/gi);
+        let jumlah = null;
+        let moneyToken = '';
+        if (moneyMatch) {
+          for (const tok of moneyMatch) {
+            const parsed = parseIndonesianMoney(tok);
+            if (parsed && parsed >= 1000) {
+              jumlah = parsed;
+              moneyToken = tok;
+            }
+          }
+        }
+        if (jumlah) {
+          let metode = /\b(tf|transfer|bank|rek)\b/i.test(l) ? 'TF' : 'Cash';
+          let toko = s
+            .replace(/(bayar\s*hutang|pelunasan\s*hutang|pelunasan|cicil\s*hutang|lunasi|bayar\s*piutang)/gi, '')
+            .replace(moneyToken, '')
+            .replace(/\b(cash|tunai|tf|transfer|sebesar|senilai|dari|ke)\b/gi, '')
+            .trim();
+          toko = toko ? titleCase(toko) : 'Pelanggan';
+          state.debts.push({
+            id: uid('d'),
+            tanggal: p.tanggal,
+            toko,
+            keterangan: 'Pelunasan hutang',
+            metode,
+            jumlah
+          });
+          return { type: 'debt', label: `+ Bayar Hutang: ${toko} • ${fmtRp(jumlah)} (${metode})` };
+        }
+      }
+
+      const qtyMatch = s.match(/(\d+)\s*(?:pcs|pc|bungkus|bks|pack|kotak|box)\b/i);
+      const isExplicitSale = /^(?:jual|masuk)\b/i.test(l) || qtyMatch !== null;
+      if (isExplicitSale && !/(bayar\s*hutang|pelunasan)/i.test(l)) {
+        let qty = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
+        let jual = p.hargaJualDefault;
+        let priceToken = '';
+        const priceMatch = s.match(/(?:harga|@|per\s*pcs|satuan)\s*(?:rp\s*)?(\d[\d.,]*\s*(?:jt|juta|rb|ribu|k)?)/i);
+        if (priceMatch) {
+          const parsedPrice = parseIndonesianMoney(priceMatch[1]);
+          if (parsedPrice && parsedPrice >= 1000) {
+            jual = parsedPrice;
+            priceToken = priceMatch[0];
+          }
+        }
+
+        let bayar = 'Cash';
+        if (/\b(bb|belum\s*bayar|hutang|utang|piutang|tempo|bon)\b/i.test(l)) bayar = 'BB';
+        else if (/\b(tf|transfer|bca|bri|mandiri|bni|qris)\b/i.test(l)) bayar = 'TF';
+
+        let pembeli = s;
+        if (qtyMatch) pembeli = pembeli.replace(qtyMatch[0], '');
+        if (priceToken) pembeli = pembeli.replace(priceToken, '');
+        pembeli = pembeli
+          .replace(/^(?:jual|masuk)\s*(?:ke|untuk|di)?\s*/i, '')
+          .replace(/\b(beli|ambil|pesan|order|cash|tunai|lunas|bb|belum\s*bayar|hutang|utang|piutang|tempo|bon|tf|transfer|ke|untuk)\b/gi, '')
+          .replace(/[,]+/g, ' ')
+          .trim();
+        pembeli = pembeli ? titleCase(pembeli) : 'Pelanggan Umum';
+
+        state.sales.push({
+          id: uid('s'),
+          pembeli,
+          qty,
+          modal: p.hargaModalDefault,
+          jual,
+          bayar
+        });
+        return { type: 'sale', label: `+ Penjualan: ${pembeli} • ${qty} pcs (${fmtRp(qty * jual)}) • ${bayar}` };
+      }
+
+      const moneyTokens = s.match(/(?:rp\s*)?\d[\d.,]*\s*(?:jt|juta|rb|ribu|k)?\b/gi);
+      if (moneyTokens) {
+        let jumlah = null;
+        let usedToken = '';
+        for (const tok of moneyTokens) {
+          const parsed = parseIndonesianMoney(tok);
+          if (parsed && parsed >= 500) {
+            jumlah = parsed;
+            usedToken = tok;
+            break;
+          }
+        }
+        if (jumlah) {
+          let ditanggung = 'Bersama';
+          const a1 = p.anggota1.toLowerCase();
+          const a2 = p.anggota2.toLowerCase();
+          if (/\bkantor\b/i.test(l)) {
+            ditanggung = 'Kantor';
+          } else if (new RegExp(`(?:pribadi|ditanggung)\\s*${a1}|\\b${a1}\\b`, 'i').test(l)) {
+            ditanggung = 'Pribadi1';
+          } else if (new RegExp(`(?:pribadi|ditanggung)\\s*${a2}|\\b${a2}\\b`, 'i').test(l)) {
+            ditanggung = 'Pribadi2';
+          }
+
+          let ket = s
+            .replace(usedToken, '')
+            .replace(/\b(pengeluaran|biaya|beban|ditanggung|oleh|pribadi|kantor|bersama|tim|pakai|uang|untuk)\b/gi, '')
+            .replace(new RegExp(`\\b(${a1}|${a2})\\b`, 'gi'), '')
+            .trim();
+          ket = ket ? ket.charAt(0).toUpperCase() + ket.slice(1) : 'Pengeluaran perjalanan';
+          const kategori = detectCategory(ket);
+
+          const ditanggungLabel =
+            ditanggung === 'Pribadi1' ? `Pribadi ${p.anggota1}` :
+            ditanggung === 'Pribadi2' ? `Pribadi ${p.anggota2}` : ditanggung;
+
+          state.expenses.push({
+            id: uid('e'),
+            tanggal: p.tanggal,
+            kategori,
+            keterangan: ket,
+            ditanggung,
+            jumlah
+          });
+          return { type: 'expense', label: `+ Pengeluaran: ${ket} • ${fmtRp(jumlah)} (${ditanggungLabel})` };
+        }
+      }
+
+      return null;
+    }
+
+    /* ================= 5. RENDERING ================= */
+
+    function renderAll() {
+      const m = computeMetrics();
+      const p = state.params;
+
+      document.getElementById('header-trip-subtitle').textContent =
+        `${p.produk} • ${p.rute} • ${fmtDateIndo(p.tanggal)} • Tim: ${p.anggota1} & ${p.anggota2}`;
+      document.getElementById('banner-title').textContent =
+        `LAPORAN PERJALANAN NGAMPAS — ${p.produk.toUpperCase()}`;
+      document.getElementById('banner-meta').textContent =
+        `Rute: ${p.rute} | Tanggal: ${fmtDateIndo(p.tanggal)} | Tim: ${p.anggota1} & ${p.anggota2}`;
+      document.getElementById('badge-stok-sisa').innerHTML =
+        `<i data-lucide="package" class="w-3.5 h-3.5 text-sky-200"></i><span>Sisa Stok: ${m.sisaStok} pcs</span>`;
+
+      document.getElementById('kpi-omzet').textContent = fmtRp(m.totalOmzet);
+      document.getElementById('kpi-omzet-sub').textContent = `${m.totalQty} pcs terjual (sisa ${m.sisaStok} pcs)`;
+      document.getElementById('kpi-gaji').textContent = fmtRp(m.totalGajiBersih);
+      document.getElementById('kpi-gaji-sub').textContent =
+        `${p.anggota1} ${fmtShortRp(m.gajiBersih1)} • ${p.anggota2} ${fmtShortRp(m.gajiBersih2)}`;
+      document.getElementById('kpi-cash').textContent = fmtRp(m.sisaCashDiTangan);
+      document.getElementById('kpi-setor').textContent = fmtRp(m.totalSetorKantor);
+
+      document.getElementById('count-penjualan').textContent = state.sales.length;
+      document.getElementById('count-pengeluaran').textContent = state.expenses.length;
+      document.getElementById('count-hutang').textContent = state.debts.length;
+      updateArchiveCountBadge();
+
+      renderSummaries(m);
+      renderChart(m);
+      renderSalesTable(m);
+      renderExpensesTable(m);
+      renderDebtsTable(m);
+      renderParamsForm();
+      renderChat();
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function rowItem(label, value, bold = false, highlight = '') {
+      return `<div class="px-3.5 py-2 flex items-center justify-between gap-2 ${highlight}">
+        <span class="${bold ? 'font-bold text-slate-900' : 'text-slate-600'}">${escapeHtml(label)}</span>
+        <span class="${bold ? 'font-bold text-slate-900' : 'font-medium text-slate-800'} text-right">${escapeHtml(value)}</span>
+      </div>`;
+    }
+
+    function renderSummaries(m) {
+      const p = state.params;
+
+      document.getElementById('summary-params').innerHTML = [
+        rowItem('Produk', p.produk, true),
+        rowItem('Tim Ngampas', `${p.anggota1} & ${p.anggota2} (2 Orang)`),
+        rowItem('Stok Awal Dibawa', `${p.stokAwal} pcs`),
+        rowItem('Harga Modal Default', `${fmtRp(p.hargaModalDefault)} / pcs`),
+        rowItem('Uang Saku Awal', fmtRp(p.uangSakuAwal))
+      ].join('');
+
+      document.getElementById('summary-salary').innerHTML = [
+        rowItem('Selisih Keuntungan Kotor', fmtRp(m.labaKotor)),
+        rowItem('(-) Pengeluaran Bersama', fmtRp(m.expBersama)),
+        rowItem('Keuntungan Bersih Tim', fmtRp(m.keuntunganBersihTim), true),
+        rowItem('Gaji per Orang (50% Bagi Dua)', fmtRp(m.gajiPerOrang)),
+        rowItem(`(-) Pribadi ${p.anggota1} / ${p.anggota2}`, `${fmtRp(m.expPribadi1)} / ${fmtRp(m.expPribadi2)}`),
+        rowItem(`Gaji Bersih ${p.anggota1} / ${p.anggota2}`, `${fmtShortRp(m.gajiBersih1)} / ${fmtShortRp(m.gajiBersih2)}`, true, 'bg-sky-50/70')
+      ].join('');
+
+      document.getElementById('summary-expenses').innerHTML = [
+        rowItem('Bersama (Potong Untung)', fmtRp(m.expBersama)),
+        rowItem('Kantor / Titipan', fmtRp(m.expKantor)),
+        rowItem(`Pribadi ${p.anggota1}`, fmtRp(m.expPribadi1)),
+        rowItem(`Pribadi ${p.anggota2}`, fmtRp(m.expPribadi2)),
+        rowItem('Total Pengeluaran Kas', fmtRp(m.totalExpKas), true, 'bg-slate-50')
+      ].join('');
+
+      const bbItems = state.sales.filter(s => s.bayar === 'BB');
+      const bbDetailHtml = bbItems.length > 0
+        ? `<div class="px-3.5 py-2 bg-amber-50/60 text-[11px] text-amber-900 space-y-1">
+            <div class="font-semibold flex items-center justify-between">
+              <span>Rincian Data BB (Piutang Baru):</span>
+              <span>${fmtRp(m.byMethod.BB.total)}</span>
+            </div>
+            <div class="text-amber-800 leading-relaxed">
+              ${bbItems.map(s => `${escapeHtml(s.pembeli)} (${s.qty} pcs • ${fmtRp(s.qty * s.jual)})`).join(' • ')}
+            </div>
+          </div>`
+        : '';
+
+      const cashRows = [
+        rowItem('Uang Saku Awal', fmtRp(p.uangSakuAwal)),
+        rowItem(`(+) Total Semua Penjualan (${m.totalQty} pcs)`, fmtRp(m.totalOmzet), true),
+        rowItem(`(-) Penjualan BB / Belum Bayar (${m.byMethod.BB.qty} pcs)`, fmtRp(m.byMethod.BB.total), false, 'text-amber-800 bg-amber-50/30'),
+      ];
+      if (m.byMethod.TF.total > 0) {
+        cashRows.push(rowItem(`(-) Penjualan TF / Transfer (${m.byMethod.TF.qty} pcs)`, fmtRp(m.byMethod.TF.total)));
+      }
+      cashRows.push(
+        rowItem(`= Penjualan Cash (${m.byMethod.Cash.qty} pcs)`, fmtRp(m.byMethod.Cash.total), true, 'bg-emerald-50/40'),
+        rowItem('(+) Bayar Hutang Cash', fmtRp(m.bayarHutangCash)),
+        rowItem('(-) Total Pengeluaran Kas', fmtRp(m.totalExpKas)),
+        rowItem('Sisa Cash di Tangan', fmtRp(m.sisaCashDiTangan), true, 'bg-slate-50'),
+        rowItem(`(-) Total Gaji ${p.anggota1} & ${p.anggota2}`, fmtRp(m.totalGajiBersih)),
+        rowItem('TOTAL SETOR KE KANTOR', fmtRp(m.totalSetorKantor), true, 'bg-indigo-50/70')
+      );
+      document.getElementById('summary-cash').innerHTML = cashRows.join('') + bbDetailHtml;
+
+      document.getElementById('summary-margin-badge').textContent =
+        `Sisa stok: ${m.sisaStok} pcs • Margin kotor: ${m.marginKotor.toFixed(1).replace('.', ',')}%`;
+
+      const pct = val => m.totalOmzet > 0 ? ((val / m.totalOmzet) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
+      document.getElementById('summary-payment-methods').innerHTML = `
+        <tr>
+          <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">Cash</span></td>
+          <td class="px-3.5 py-2.5 text-right">${m.byMethod.Cash.tx}</td>
+          <td class="px-3.5 py-2.5 text-right">${m.byMethod.Cash.qty}</td>
+          <td class="px-3.5 py-2.5 text-right font-medium">${fmtRp(m.byMethod.Cash.total)}</td>
+          <td class="px-3.5 py-2.5 text-right">${pct(m.byMethod.Cash.total)}</td>
+          <td class="px-3.5 py-2.5 text-slate-600">Pembayaran tunai langsung (masuk kas)</td>
+        </tr>
+        <tr>
+          <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold">TF (Transfer)</span></td>
+          <td class="px-3.5 py-2.5 text-right">${m.byMethod.TF.tx}</td>
+          <td class="px-3.5 py-2.5 text-right">${m.byMethod.TF.qty}</td>
+          <td class="px-3.5 py-2.5 text-right font-medium">${fmtRp(m.byMethod.TF.total)}</td>
+          <td class="px-3.5 py-2.5 text-right">${pct(m.byMethod.TF.total)}</td>
+          <td class="px-3.5 py-2.5 text-slate-600">Transfer bank langsung ke kantor</td>
+        </tr>
+        <tr>
+          <td class="px-3.5 py-2.5"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">BB (Belum Bayar)</span></td>
+          <td class="px-3.5 py-2.5 text-right">${m.byMethod.BB.tx}</td>
+          <td class="px-3.5 py-2.5 text-right">${m.byMethod.BB.qty}</td>
+          <td class="px-3.5 py-2.5 text-right font-medium">${fmtRp(m.byMethod.BB.total)}</td>
+          <td class="px-3.5 py-2.5 text-right">${pct(m.byMethod.BB.total)}</td>
+          <td class="px-3.5 py-2.5 text-slate-600">Piutang toko / belum lunas</td>
+        </tr>
+        <tr class="bg-slate-50 font-bold">
+          <td class="px-3.5 py-2.5">Total Penjualan</td>
+          <td class="px-3.5 py-2.5 text-right">${state.sales.length}</td>
+          <td class="px-3.5 py-2.5 text-right">${m.totalQty}</td>
+          <td class="px-3.5 py-2.5 text-right">${fmtRp(m.totalOmzet)}</td>
+          <td class="px-3.5 py-2.5 text-right">100,0%</td>
+          <td class="px-3.5 py-2.5 text-slate-700">Sisa stok: ${m.sisaStok} pcs • Margin kotor: ${m.marginKotor.toFixed(1).replace('.', ',')}%</td>
+        </tr>
+      `;
+
+      document.getElementById('sec9-title').textContent =
+        `9. Ringkasan Keseluruhan & Catatan untuk Kantor, ${p.anggota1}, dan ${p.anggota2}`;
+      document.getElementById('sec9-subtitle').textContent =
+        `Kesimpulan akhir perjalanan ngampas ${fmtDateIndo(p.tanggal)} (Rute: ${p.rute}) sebagai pegangan bersama Kantor, ${p.anggota1}, dan ${p.anggota2}.`;
+
+      const bbList = state.sales.filter(s => s.bayar === 'BB');
+      const bbText = bbList.length > 0
+        ? bbList.map(s => `${escapeHtml(s.pembeli)} ${s.qty} pcs`).join(', ')
+        : 'tidak ada';
+
+      const debtListText = state.debts.length > 0
+        ? state.debts.map(d => `${escapeHtml(d.toko)} ${fmtRp(d.jumlah)} (${d.metode})`).join(', ')
+        : 'belum ada transaksi';
+
+      const expParts = [];
+      if (m.expKantor > 0) expParts.push(`beban <strong>Kantor ${fmtRp(m.expKantor)}</strong>`);
+      if (m.expBersama > 0) expParts.push(`beban <strong>Bersama ${fmtRp(m.expBersama)}</strong>`);
+      if (m.expPribadi1 > 0) expParts.push(`beban <strong>Pribadi ${escapeHtml(p.anggota1)} ${fmtRp(m.expPribadi1)}</strong>`);
+      if (m.expPribadi2 > 0) expParts.push(`beban <strong>Pribadi ${escapeHtml(p.anggota2)} ${fmtRp(m.expPribadi2)}</strong>`);
+
+      const methodSummary = [
+        `Cash ${fmtRp(m.byMethod.Cash.total)} / ${m.byMethod.Cash.qty} pcs`,
+        m.byMethod.TF.qty > 0 ? `TF ${fmtRp(m.byMethod.TF.total)} / ${m.byMethod.TF.qty} pcs` : null,
+        `BB ${fmtRp(m.byMethod.BB.total)} / ${m.byMethod.BB.qty} pcs`
+      ].filter(Boolean).join(', ');
+
+      document.getElementById('sec9-bullets').innerHTML = `
+        <li><strong>Penjualan & Stok:</strong> Terjual <strong>${m.totalQty} pcs</strong> dari ${p.stokAwal} pcs (sisa stok <strong>${m.sisaStok} pcs</strong>), total omzet <strong>${fmtRp(m.totalOmzet)}</strong> (${methodSummary}), total modal ${fmtRp(m.totalModal)}, selisih keuntungan kotor <strong>${fmtRp(m.labaKotor)}</strong>.</li>
+        <li><strong>Bayar Hutang:</strong> Total <strong>${fmtRp(m.bayarHutangCash + m.bayarHutangTF)}</strong> (${debtListText}).</li>
+        <li><strong>Pengeluaran:</strong> Total <strong>${fmtRp(m.totalExpKas)}</strong>${expParts.length ? ', terdiri dari ' + expParts.join(', ') : ''}.</li>
+        <li><strong>Catatan untuk Kantor:</strong> Total cash wajib disetor ke kantor sebesar <strong>${fmtRp(m.totalSetorKantor)}</strong> (sisa cash di tangan ${fmtRp(m.sisaCashDiTangan)} dikurangi hak gaji tim ${fmtRp(m.totalGajiBersih)}). Piutang baru (BB) tercatat <strong>${fmtRp(m.byMethod.BB.total)}</strong> (${bbText}) dengan sisa stok fisik ${m.sisaStok} pcs.</li>
+        <li><strong>Catatan untuk ${escapeHtml(p.anggota1)} & ${escapeHtml(p.anggota2)}:</strong> Keuntungan bersih setelah pengeluaran bersama sebesar <strong>${fmtRp(m.keuntunganBersihTim)}</strong>, dibagi dua menjadi <strong>${fmtRp(m.gajiBersih1)}</strong> untuk ${escapeHtml(p.anggota1)} dan <strong>${fmtRp(m.gajiBersih2)}</strong> untuk ${escapeHtml(p.anggota2)}${(m.expPribadi1 > 0 || m.expPribadi2 > 0) ? ' (sudah dipotong beban pribadi masing-masing)' : ''}.</li>
+      `;
+
+      const notesEl = document.getElementById('trip-custom-notes');
+      if (document.activeElement !== notesEl) {
+        notesEl.value = state.notes || '';
+      }
+    }
+
+    function renderChart(m) {
+      const wrapper = document.getElementById('chart-wrapper');
+      if (!wrapper) return;
+      const dataValues = [m.totalOmzet, m.totalModal, Math.max(0, m.keuntunganBersihTim), m.totalExpKas];
+
+      if (typeof Chart === 'undefined') {
+        const maxVal = Math.max(...dataValues, 1);
+        const items = [
+          { label: 'Total Omzet', val: dataValues[0], color: '#16425b' },
+          { label: 'Modal (HPP)', val: dataValues[1], color: '#4682b4' },
+          { label: 'Untung Bersih Tim', val: dataValues[2], color: '#166534' },
+          { label: 'Pengeluaran Kas', val: dataValues[3], color: '#991b1b' }
+        ];
+        wrapper.innerHTML = `<div class="h-full flex flex-col justify-center space-y-3 px-2">
+          ${items.map(it => {
+            const w = Math.round((it.val / maxVal) * 100);
+            return `<div>
+              <div class="flex justify-between text-xs font-semibold mb-1">
+                <span class="text-slate-700">${it.label}</span>
+                <span class="text-slate-900">${fmtRp(it.val)}</span>
+              </div>
+              <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden">
+                <div style="width:${w}%;background:${it.color}" class="h-full rounded-full transition-all"></div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>`;
+        return;
+      }
+
+      const ctx = document.getElementById('financial-chart');
+      if (!ctx) return;
+      if (financialChart) {
+        financialChart.data.datasets[0].data = dataValues;
+        financialChart.update();
+        return;
+      }
+      financialChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Total Omzet', 'Modal (HPP)', 'Untung Bersih Tim', 'Pengeluaran Kas'],
+          datasets: [{
+            label: 'Jumlah (Rp)',
+            data: dataValues,
+            backgroundColor: ['#16425b', '#4682b4', '#166534', '#991b1b'],
+            borderRadius: 6,
+            maxBarThickness: 56
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (c) => fmtRp(c.raw)
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: (v) => v >= 1000000 ? 'Rp' + (v / 1000000) + 'jt' : (v >= 1000 ? 'Rp' + (v / 1000) + 'rb' : 'Rp' + v)
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderSalesTable(m) {
+      const q = (document.getElementById('search-penjualan').value || '').toLowerCase();
+      const filtered = state.sales.filter(s => s.pembeli.toLowerCase().includes(q));
+      const tbody = document.getElementById('table-penjualan-body');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="10" class="px-3 py-6 text-center text-slate-400">Belum ada data penjualan. Ketik di chat misalnya: "Jual ke Toko Maju 5 pcs cash"</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map((s, idx) => {
+          const tJual = s.qty * s.jual;
+          const tModal = s.qty * s.modal;
+          const laba = tJual - tModal;
+          return `<tr class="hover:bg-slate-50/80">
+            <td class="px-3 py-2 text-slate-500">${idx + 1}</td>
+            <td class="px-3 py-2 font-medium text-slate-900">${escapeHtml(s.pembeli)}</td>
+            <td class="px-3 py-2 text-right">${s.qty}</td>
+            <td class="px-3 py-2 text-right text-slate-500">${fmtNum(s.modal)}</td>
+            <td class="px-3 py-2 text-right text-slate-700">${fmtNum(s.jual)}</td>
+            <td class="px-3 py-2 text-right font-semibold text-slate-900">${fmtNum(tJual)}</td>
+            <td class="px-3 py-2 text-right text-slate-600">${fmtNum(tModal)}</td>
+            <td class="px-3 py-2 text-right text-emerald-700 font-medium">${fmtNum(laba)}</td>
+            <td class="px-3 py-2">
+              <select data-sale-id="${s.id}" class="sale-method-select text-xs font-semibold rounded-lg px-2 py-1 border border-slate-200 bg-white focus:outline-none focus:border-indigo-500">
+                <option value="Cash" ${s.bayar === 'Cash' ? 'selected' : ''}>Cash</option>
+                <option value="TF" ${s.bayar === 'TF' ? 'selected' : ''}>TF</option>
+                <option value="BB" ${s.bayar === 'BB' ? 'selected' : ''}>BB</option>
+              </select>
+            </td>
+            <td class="px-3 py-2 text-center no-print">
+              <button data-del-sale="${s.id}" class="p-1 text-slate-400 hover:text-rose-600 transition" title="Hapus">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      const avgModal = m.totalQty > 0 ? m.totalModal / m.totalQty : 0;
+      const avgJual = m.totalQty > 0 ? m.totalOmzet / m.totalQty : 0;
+      document.getElementById('table-penjualan-foot').innerHTML = `
+        <tr>
+          <td class="px-3 py-2.5" colspan="2">Total (${state.sales.length} Transaksi)</td>
+          <td class="px-3 py-2.5 text-right">${m.totalQty}</td>
+          <td class="px-3 py-2.5 text-right">${fmtNum(avgModal)}</td>
+          <td class="px-3 py-2.5 text-right">${fmtNum(avgJual)}</td>
+          <td class="px-3 py-2.5 text-right">${fmtNum(m.totalOmzet)}</td>
+          <td class="px-3 py-2.5 text-right">${fmtNum(m.totalModal)}</td>
+          <td class="px-3 py-2.5 text-right text-emerald-700">${fmtNum(m.labaKotor)}</td>
+          <td colspan="2"></td>
+        </tr>
+      `;
+    }
+
+    function renderExpensesTable(m) {
+      const p = state.params;
+      const tbody = document.getElementById('table-pengeluaran-body');
+      if (state.expenses.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Belum ada pengeluaran. Ketik di chat misalnya: "Isi bensin 100rb kantor"</td></tr>`;
+      } else {
+        tbody.innerHTML = state.expenses.map(e => `
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-3 py-2 text-slate-500 whitespace-nowrap">${escapeHtml(e.tanggal)}</td>
+            <td class="px-3 py-2 text-slate-700">${escapeHtml(e.kategori)}</td>
+            <td class="px-3 py-2 font-medium text-slate-900">${escapeHtml(e.keterangan)}</td>
+            <td class="px-3 py-2">
+              <select data-exp-id="${e.id}" class="exp-payer-select text-xs font-semibold rounded-lg px-2 py-1 border border-slate-200 bg-white focus:outline-none focus:border-indigo-500">
+                <option value="Bersama" ${e.ditanggung === 'Bersama' ? 'selected' : ''}>Bersama</option>
+                <option value="Kantor" ${e.ditanggung === 'Kantor' ? 'selected' : ''}>Kantor</option>
+                <option value="Pribadi1" ${e.ditanggung === 'Pribadi1' ? 'selected' : ''}>Pribadi ${escapeHtml(p.anggota1)}</option>
+                <option value="Pribadi2" ${e.ditanggung === 'Pribadi2' ? 'selected' : ''}>Pribadi ${escapeHtml(p.anggota2)}</option>
+              </select>
+            </td>
+            <td class="px-3 py-2 text-right font-semibold text-slate-900">${fmtRp(e.jumlah)}</td>
+            <td class="px-3 py-2 text-center no-print">
+              <button data-del-exp="${e.id}" class="p-1 text-slate-400 hover:text-rose-600 transition" title="Hapus">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('table-pengeluaran-foot').innerHTML = `
+        <tr>
+          <td colspan="4" class="px-3 py-2.5">Total Pengeluaran Kas (Kantor ${fmtRp(m.expKantor)} + Bersama ${fmtRp(m.expBersama)})</td>
+          <td class="px-3 py-2.5 text-right">${fmtRp(m.totalExpKas)}</td>
+          <td class="no-print"></td>
+        </tr>
+      `;
+    }
+
+    function renderDebtsTable(m) {
+      const tbody = document.getElementById('table-hutang-body');
+      if (state.debts.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-3 py-6 text-center text-slate-400">Belum ada pelunasan hutang. Ketik di chat misalnya: "Bayar hutang Darul 500rb cash"</td></tr>`;
+      } else {
+        tbody.innerHTML = state.debts.map(d => `
+          <tr class="hover:bg-slate-50/80">
+            <td class="px-3 py-2 text-slate-500 whitespace-nowrap">${escapeHtml(d.tanggal)}</td>
+            <td class="px-3 py-2 font-medium text-slate-900">${escapeHtml(d.toko)}</td>
+            <td class="px-3 py-2 text-slate-600">${escapeHtml(d.keterangan)}</td>
+            <td class="px-3 py-2">
+              <select data-debt-id="${d.id}" class="debt-method-select text-xs font-semibold rounded-lg px-2 py-1 border border-slate-200 bg-white focus:outline-none focus:border-indigo-500">
+                <option value="Cash" ${d.metode === 'Cash' ? 'selected' : ''}>Cash</option>
+                <option value="TF" ${d.metode === 'TF' ? 'selected' : ''}>TF</option>
+              </select>
+            </td>
+            <td class="px-3 py-2 text-right font-semibold text-emerald-700">${fmtRp(d.jumlah)}</td>
+            <td class="px-3 py-2 text-center no-print">
+              <button data-del-debt="${d.id}" class="p-1 text-slate-400 hover:text-rose-600 transition" title="Hapus">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('table-hutang-foot').innerHTML = `
+        <tr>
+          <td colspan="4" class="px-3 py-2.5">Total Penerimaan Bayar Hutang (Cash ${fmtRp(m.bayarHutangCash)})</td>
+          <td class="px-3 py-2.5 text-right">${fmtRp(m.bayarHutangCash + m.bayarHutangTF)}</td>
+          <td class="no-print"></td>
+        </tr>
+      `;
+
+      const bbList = state.sales.filter(s => s.bayar === 'BB');
+      const bbNames = bbList.length > 0
+        ? bbList.map(s => `${escapeHtml(s.pembeli)} ${s.qty} pcs`).join(', ')
+        : 'belum ada';
+      document.getElementById('hutang-callout').innerHTML = `
+        <p>• <strong>Status Pelunasan:</strong> Pelunasan tunai (Cash) diterima sebesar <strong>${fmtRp(m.bayarHutangCash)}</strong> dan langsung ditambahkan ke perhitungan kas setoran kantor${m.bayarHutangTF > 0 ? `, ditambah transfer (TF) sebesar <strong>${fmtRp(m.bayarHutangTF)}</strong>` : ''}.</p>
+        <p>• <strong>Piutang Baru (BB):</strong> Pada perjalanan tanggal ${fmtDateIndo(state.params.tanggal)} tercatat piutang baru sebesar <strong>${fmtRp(m.byMethod.BB.total)}</strong> (${bbNames}).</p>
+      `;
+    }
+
+    function renderParamsForm() {
+      const p = state.params;
+      document.getElementById('param-produk').value = p.produk;
+      document.getElementById('param-rute').value = p.rute;
+      document.getElementById('param-tanggal').value = p.tanggal;
+      document.getElementById('param-stok').value = p.stokAwal;
+      document.getElementById('param-anggota1').value = p.anggota1;
+      document.getElementById('param-anggota2').value = p.anggota2;
+      document.getElementById('param-modal').value = p.hargaModalDefault;
+      document.getElementById('param-jual').value = p.hargaJualDefault;
+      document.getElementById('param-saku').value = p.uangSakuAwal;
+
+      const manModal = document.getElementById('man-sale-modal');
+      const manJual = document.getElementById('man-sale-jual');
+      if (manModal && !manModal.dataset.dirty) manModal.value = p.hargaModalDefault;
+      if (manJual && !manJual.dataset.dirty) manJual.value = p.hargaJualDefault;
+      const manExpDate = document.getElementById('man-exp-tanggal');
+      const manDebtDate = document.getElementById('man-debt-tanggal');
+      if (manExpDate && !manExpDate.value) manExpDate.value = p.tanggal;
+      if (manDebtDate && !manDebtDate.value) manDebtDate.value = p.tanggal;
+      const payerSel = document.getElementById('man-exp-payer');
+      if (payerSel) {
+        payerSel.options[2].text = `Pribadi ${p.anggota1}`;
+        payerSel.options[3].text = `Pribadi ${p.anggota2}`;
+      }
+      updateManualSalePreview();
+    }
+
+    function formatRichText(text) {
+      return escapeHtml(text)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/`(.+?)`/g, '<code class="px-1 py-0.5 rounded bg-slate-100 text-indigo-700 text-[11px] font-mono">$1</code>')
+        .replace(/_(.+?)_/g, '<em>$1</em>')
+        .replace(/\n/g, '<br/>');
+    }
+
+    function renderChat() {
+      const box = document.getElementById('chat-messages');
+      box.innerHTML = state.history.map(msg => {
+        if (msg.role === 'typing') {
+          return `<div class="flex items-start gap-2.5">
+            <div class="w-7 h-7 rounded-full gemini-gradient text-white flex items-center justify-center shrink-0 mt-0.5">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            </div>
+            <div class="rounded-2xl rounded-tl-sm bg-white border border-slate-200 px-3.5 py-2.5 shadow-sm flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 typing-dot"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 typing-dot"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-indigo-500 typing-dot"></span>
+            </div>
+          </div>`;
+        }
+
+        if (msg.role === 'user') {
+          return `<div class="flex justify-end">
+            <div class="max-w-[85%] rounded-2xl rounded-br-sm bg-indigo-600 text-white px-3.5 py-2.5 text-xs sm:text-sm shadow-sm leading-relaxed">
+              ${escapeHtml(msg.text).replace(/\n/g, '<br/>')}
+            </div>
+          </div>`;
+        }
+
+        const badges = (msg.actions || []).map(a => {
+          const color =
+            a.type === 'sale' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' :
+            a.type === 'expense' ? 'bg-rose-50 text-rose-800 border-rose-200' :
+            a.type === 'debt' ? 'bg-sky-50 text-sky-800 border-sky-200' :
+            a.type === 'delete' ? 'bg-amber-50 text-amber-800 border-amber-200' :
+            'bg-indigo-50 text-indigo-800 border-indigo-200';
+          return `<div class="px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold ${color}">${escapeHtml(a.label)}</div>`;
+        }).join('');
+
+        const hasUndo = Boolean(actionSnapshots[msg.id]);
+        const undoBtn = hasUndo
+          ? `<button data-undo-msg="${msg.id}" class="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-rose-600 transition">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+              <span>Batalkan perubahan ini</span>
+            </button>`
+          : '';
+
+        return `<div class="flex items-start gap-2.5">
+          <div class="w-7 h-7 rounded-full gemini-gradient text-white flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          </div>
+          <div class="max-w-[88%] rounded-2xl rounded-tl-sm bg-white border border-slate-200 px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 shadow-sm leading-relaxed">
+            ${badges ? `<div class="space-y-1.5 mb-2">${badges}</div>` : ''}
+            <div>${formatRichText(msg.text)}</div>
+            ${undoBtn}
+          </div>
+        </div>`;
+      }).join('');
+
+      box.scrollTop = box.scrollHeight;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderArchiveList() {
+      const container = document.getElementById('archive-list');
+      if (!container) return;
+      if (archives.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center border border-dashed border-slate-200 rounded-xl text-xs text-slate-500">
+          Belum ada laporan yang diarsipkan.<br/>Klik <strong>"Arsipkan Trip Ini"</strong> di kanan atas untuk menyimpan snapshot laporan perjalanan saat ini.
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = archives.map(arc => {
+        const s = arc.summary;
+        return `<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-slate-900">${escapeHtml(s.produk)} — ${escapeHtml(s.rute)}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(s.tanggal)}</span>
+            </div>
+            <p class="text-[11px] text-slate-600">
+              Tim: <strong>${escapeHtml(s.tim)}</strong> • Terjual: <strong>${s.totalQty} pcs</strong> (sisa ${s.sisaStok} pcs) • Omzet: <strong>${fmtRp(s.totalOmzet)}</strong> • Setor: <strong class="text-indigo-700">${fmtRp(s.totalSetorKantor)}</strong>
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+            <button data-arc-load="${arc.archiveId}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 hover:border-indigo-400 text-slate-700 transition" title="Muat ke Lembar Kerja">
+              Buka
+            </button>
+            <button data-arc-pdf="${arc.archiveId}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#16425b] hover:opacity-90 text-white transition" title="Unduh PDF Laporan">
+              PDF
+            </button>
+            <button data-arc-arsip-pdf="${arc.archiveId}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-700 hover:opacity-90 text-white transition" title="Unduh PDF Arsip Kantor">
+              PDF Arsip
+            </button>
+            <button data-arc-del="${arc.archiveId}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Hapus Arsip">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openArchiveModal() {
+      renderArchiveList();
+      document.getElementById('modal-archive').classList.remove('hidden');
+    }
+
+    /* ================= 6. SMART GEMINI AUTO-SUGGESTIONS ================= */
+    const COMMAND_TEMPLATES = [
+      { prefix: 'jual', label: 'Jual ke [Nama Toko] [Qty] pcs cash', fill: 'Jual ke Toko ' },
+      { prefix: 'jual', label: 'Jual ke [Nama Toko] [Qty] pcs belum bayar', fill: 'Jual ke Toko ' },
+      { prefix: 'isi', label: 'Isi bensin [Nominal]rb kantor', fill: 'Isi bensin ' },
+      { prefix: 'makan', label: 'Makan siang [Nominal]rb bersama', fill: 'Makan siang ' },
+      { prefix: 'bayar', label: 'Bayar hutang [Nama Toko] [Nominal]rb cash', fill: 'Bayar hutang ' },
+      { prefix: 'ubah', label: 'Ubah [Nama Toko] jadi cash', fill: 'Ubah ' },
+      { prefix: 'simpan', label: 'Simpan ke arsip', fill: 'Simpan ke arsip' },
+      { prefix: 'unduh', label: 'Unduh PDF Laporan Lengkap', fill: 'Unduh PDF' },
+      { prefix: 'unduh', label: 'Unduh PDF Arsip Kantor', fill: 'Unduh PDF Arsip' },
+      { prefix: 'siapa', label: 'Siapa saja yang belum bayar?', fill: 'Siapa saja yang belum bayar?' },
+      { prefix: 'berapa', label: 'Berapa setoran kantor dan gaji tim?', fill: 'Berapa setoran kantor dan gaji tim?' }
+    ];
+
+    function updateChatSuggestions(val) {
+      const box = document.getElementById('chat-suggestions');
+      const q = val.trim().toLowerCase();
+      if (!q || q.length > 25) {
+        box.classList.add('hidden');
+        return;
+      }
+      const matches = COMMAND_TEMPLATES.filter(t => t.prefix.startsWith(q) || t.label.toLowerCase().includes(q)).slice(0, 3);
+      if (matches.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.innerHTML = matches.map(m => `
+        <button type="button" data-fill="${escapeHtml(m.fill)}" class="w-full text-left px-3.5 py-2 text-xs hover:bg-indigo-50 flex items-center justify-between gap-2 transition">
+          <span class="font-medium text-slate-700">${escapeHtml(m.label)}</span>
+          <span class="text-[10px] font-semibold text-indigo-600">Pakai ↵</span>
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+    }
+
+    /* ================= 7. EVENT LISTENERS ================= */
+
+    const chatInput = document.getElementById('chat-input');
+    const sugBox = document.getElementById('chat-suggestions');
+
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = chatInput.value;
+      if (!val.trim()) return;
+      chatInput.value = '';
+      chatInput.style.height = 'auto';
+      sugBox.classList.add('hidden');
+      processChatCommand(val);
+    });
+
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById('chat-form').dispatchEvent(new Event('submit'));
+      } else if (e.key === 'ArrowUp' && !chatInput.value && promptHistory.length > 0) {
+        e.preventDefault();
+        promptHistoryIdx = Math.max(0, promptHistoryIdx - 1);
+        chatInput.value = promptHistory[promptHistoryIdx] || '';
+      } else if (e.key === 'Escape') {
+        sugBox.classList.add('hidden');
+      }
+    });
+
+    chatInput.addEventListener('input', () => {
+      chatInput.style.height = 'auto';
+      chatInput.style.height = Math.min(chatInput.scrollHeight, 128) + 'px';
+      updateChatSuggestions(chatInput.value);
+    });
+
+    sugBox.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-fill]');
+      if (!btn) return;
+      const fill = btn.getAttribute('data-fill');
+      sugBox.classList.add('hidden');
+      if (fill.endsWith('?') || /^(simpan ke arsip|unduh pdf)/i.test(fill)) {
+        chatInput.value = '';
+        processChatCommand(fill);
+      } else {
+        chatInput.value = fill;
+        chatInput.focus();
+      }
+    });
+
+    document.querySelectorAll('.quick-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const prompt = btn.getAttribute('data-prompt');
+        if (prompt.endsWith('?') || /^simpan ke arsip$/i.test(prompt)) {
+          processChatCommand(prompt);
+        } else {
+          chatInput.value = prompt;
+          chatInput.focus();
+        }
+      });
+    });
+
+    document.getElementById('btn-clear-chat').addEventListener('click', () => {
+      state.history = [{
+        id: uid('a'),
+        role: 'assistant',
+        text: 'Riwayat percakapan dibersihkan. Seluruh data di lembar kerja tetap aman tersimpan. Silakan lanjutkan input transaksi atau tanya rekap kapan saja.',
+        actions: []
+      }];
+      saveState();
+      renderChat();
+      showToast('Riwayat chat dibersihkan');
+    });
+
+    document.getElementById('chat-messages').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-undo-msg]');
+      if (!btn) return;
+      const msgId = btn.getAttribute('data-undo-msg');
+      const snapRaw = actionSnapshots[msgId];
+      if (!snapRaw) return;
+      const snap = JSON.parse(snapRaw);
+      state.params = snap.params;
+      state.sales = snap.sales;
+      state.expenses = snap.expenses;
+      state.debts = snap.debts;
+      state.notes = snap.notes || '';
+      delete actionSnapshots[msgId];
+      state.history.push({ id: uid('a'), role: 'assistant', text: 'Perubahan tadi sudah dibatalkan.', actions: [] });
+      saveState();
+      renderAll();
+      showToast('Perubahan dibatalkan');
+    });
+
+    document.querySelectorAll('.ws-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.getAttribute('data-tab');
+        document.querySelectorAll('.ws-tab').forEach(b => {
+          const active = b.getAttribute('data-tab') === activeTab;
+          b.classList.toggle('border-indigo-600', active);
+          b.classList.toggle('text-indigo-700', active);
+          b.classList.toggle('bg-indigo-50/40', active);
+          b.classList.toggle('border-transparent', !active);
+          b.classList.toggle('text-slate-600', !active);
+        });
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+        document.getElementById('tab-' + activeTab).classList.remove('hidden');
+      });
+    });
+
+    const mobileChatBtn = document.getElementById('mobile-tab-chat');
+    const mobileSheetBtn = document.getElementById('mobile-tab-sheet');
+    const panelChat = document.getElementById('panel-chat');
+    const panelSheet = document.getElementById('panel-worksheet');
+
+    mobileChatBtn.addEventListener('click', () => {
+      panelChat.classList.remove('hidden');
+      panelSheet.classList.add('hidden');
+      mobileChatBtn.classList.add('bg-white', 'text-indigo-700', 'shadow-sm');
+      mobileSheetBtn.classList.remove('bg-white', 'text-indigo-700', 'shadow-sm');
+    });
+
+    mobileSheetBtn.addEventListener('click', () => {
+      panelSheet.classList.remove('hidden');
+      panelChat.classList.add('hidden');
+      mobileSheetBtn.classList.add('bg-white', 'text-indigo-700', 'shadow-sm');
+      mobileChatBtn.classList.remove('bg-white', 'text-indigo-700', 'shadow-sm');
+    });
+
+    document.getElementById('table-penjualan-body').addEventListener('change', (e) => {
+      const sel = e.target.closest('.sale-method-select');
+      if (!sel) return;
+      const item = state.sales.find(x => x.id === sel.getAttribute('data-sale-id'));
+      if (item) {
+        item.bayar = sel.value;
+        saveState();
+        renderAll();
+        showToast('Metode bayar diperbarui');
+      }
+    });
+
+    document.getElementById('table-penjualan-body').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-del-sale]');
+      if (!btn) return;
+      state.sales = state.sales.filter(x => x.id !== btn.getAttribute('data-del-sale'));
+      saveState();
+      renderAll();
+      showToast('Baris penjualan dihapus');
+    });
+
+    document.getElementById('search-penjualan').addEventListener('input', () => renderSalesTable(computeMetrics()));
+
+    document.getElementById('table-pengeluaran-body').addEventListener('change', (e) => {
+      const sel = e.target.closest('.exp-payer-select');
+      if (!sel) return;
+      const item = state.expenses.find(x => x.id === sel.getAttribute('data-exp-id'));
+      if (item) {
+        item.ditanggung = sel.value;
+        saveState();
+        renderAll();
+        showToast('Penanggung beban diperbarui — gaji otomatis menyesuaikan');
+      }
+    });
+
+    document.getElementById('table-pengeluaran-body').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-del-exp]');
+      if (!btn) return;
+      state.expenses = state.expenses.filter(x => x.id !== btn.getAttribute('data-del-exp'));
+      saveState();
+      renderAll();
+      showToast('Pengeluaran dihapus');
+    });
+
+    document.getElementById('table-hutang-body').addEventListener('change', (e) => {
+      const sel = e.target.closest('.debt-method-select');
+      if (!sel) return;
+      const item = state.debts.find(x => x.id === sel.getAttribute('data-debt-id'));
+      if (item) {
+        item.metode = sel.value;
+        saveState();
+        renderAll();
+        showToast('Metode bayar hutang diperbarui');
+      }
+    });
+
+    document.getElementById('table-hutang-body').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-del-debt]');
+      if (!btn) return;
+      state.debts = state.debts.filter(x => x.id !== btn.getAttribute('data-del-debt'));
+      saveState();
+      renderAll();
+      showToast('Pelunasan hutang dihapus');
+    });
+
+    document.getElementById('form-params').addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.params = {
+        produk: document.getElementById('param-produk').value.trim() || 'Produk',
+        rute: document.getElementById('param-rute').value.trim() || '-',
+        tanggal: document.getElementById('param-tanggal').value || '2026-12-03',
+        stokAwal: Number(document.getElementById('param-stok').value) || 0,
+        anggota1: document.getElementById('param-anggota1').value.trim() || 'Anggota 1',
+        anggota2: document.getElementById('param-anggota2').value.trim() || 'Anggota 2',
+        hargaModalDefault: Number(document.getElementById('param-modal').value) || 0,
+        hargaJualDefault: Number(document.getElementById('param-jual').value) || 0,
+        uangSakuAwal: Number(document.getElementById('param-saku').value) || 0
+      };
+      saveState();
+      renderAll();
+      showToast('Parameter trip disimpan');
+    });
+
+    document.getElementById('btn-load-sample').addEventListener('click', () => {
+      state = getSamplePdfState();
+      actionSnapshots = {};
+      saveState();
+      renderAll();
+      showToast('Data contoh PDF 3 Des 2026 dimuat');
+    });
+
+    const modalConfirm = document.getElementById('modal-confirm-reset');
+    document.getElementById('btn-new-trip').addEventListener('click', () => modalConfirm.classList.remove('hidden'));
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => modalConfirm.classList.add('hidden'));
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      const shouldArchive = document.getElementById('chk-archive-before-reset').checked;
+      if (shouldArchive && (state.sales.length > 0 || state.expenses.length > 0 || state.debts.length > 0)) {
+        archiveCurrentTrip(true);
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      state.params.tanggal = today;
+      state.sales = [];
+      state.expenses = [];
+      state.debts = [];
+      state.notes = '';
+      actionSnapshots = {};
+      state.history = [{
+        id: uid('a'),
+        role: 'assistant',
+        text: `${shouldArchive ? 'Perjalanan sebelumnya sudah disimpan ke **Arsip**. ' : ''}Lembar kerja baru siap! Silakan ketik perintah informasi perjalanan Anda, misalnya:\n• \`Atur rute Duri - Dumai, stok awal 150 pcs, uang saku 500rb\`\n• \`Jual ke Toko Berkah 5 pcs cash\`\n• \`Isi bensin 100rb kantor\``,
+        actions: []
+      }];
+      modalConfirm.classList.add('hidden');
+      saveState();
+      renderAll();
+      showToast(shouldArchive ? 'Diarsipkan & lembar kerja baru siap' : 'Lembar kerja baru dikosongkan');
+    });
+
+    // PDF & Archive Modal Controls
+    const modalPdf = document.getElementById('modal-pdf');
+    document.getElementById('btn-open-pdf-modal').addEventListener('click', () => modalPdf.classList.remove('hidden'));
+    document.getElementById('btn-close-pdf').addEventListener('click', () => modalPdf.classList.add('hidden'));
+    modalPdf.addEventListener('click', (e) => { if (e.target === modalPdf) modalPdf.classList.add('hidden'); });
+
+    document.getElementById('btn-download-pdf-visual').addEventListener('click', () => generatePdfReport('visual', state));
+    document.getElementById('btn-download-pdf-arsip').addEventListener('click', () => generatePdfReport('arsip', state));
+    document.getElementById('btn-download-doc-arsip').addEventListener('click', () => downloadArchiveDocFile(state));
+    document.getElementById('btn-system-print').addEventListener('click', () => {
+      modalPdf.classList.add('hidden');
+      window.print();
+    });
+
+    const modalArchive = document.getElementById('modal-archive');
+    document.getElementById('btn-open-archive').addEventListener('click', openArchiveModal);
+    document.getElementById('btn-close-archive').addEventListener('click', () => modalArchive.classList.add('hidden'));
+    modalArchive.addEventListener('click', (e) => { if (e.target === modalArchive) modalArchive.classList.add('hidden'); });
+
+    document.getElementById('btn-quick-save-archive').addEventListener('click', () => archiveCurrentTrip(false));
+    document.getElementById('btn-archive-save-now').addEventListener('click', () => {
+      archiveCurrentTrip(false);
+      renderArchiveList();
+    });
+
+    document.getElementById('archive-list').addEventListener('click', (e) => {
+      const loadBtn = e.target.closest('[data-arc-load]');
+      if (loadBtn) {
+        const found = archives.find(a => a.archiveId === loadBtn.getAttribute('data-arc-load'));
+        if (found) {
+          state.params = JSON.parse(JSON.stringify(found.data.params));
+          state.sales = JSON.parse(JSON.stringify(found.data.sales));
+          state.expenses = JSON.parse(JSON.stringify(found.data.expenses));
+          state.debts = JSON.parse(JSON.stringify(found.data.debts));
+          state.notes = found.data.notes || '';
+          saveState();
+          renderAll();
+          modalArchive.classList.add('hidden');
+          showToast(`Arsip "${found.summary.rute}" dimuat ke lembar kerja`);
+        }
+        return;
+      }
+
+      const pdfBtn = e.target.closest('[data-arc-pdf]');
+      if (pdfBtn) {
+        const found = archives.find(a => a.archiveId === pdfBtn.getAttribute('data-arc-pdf'));
+        if (found) generatePdfReport('visual', found.data);
+        return;
+      }
+
+      const arsipPdfBtn = e.target.closest('[data-arc-arsip-pdf]');
+      if (arsipPdfBtn) {
+        const found = archives.find(a => a.archiveId === arsipPdfBtn.getAttribute('data-arc-arsip-pdf'));
+        if (found) generatePdfReport('arsip', found.data);
+        return;
+      }
+
+      const delBtn = e.target.closest('[data-arc-del]');
+      if (delBtn) {
+        archives = archives.filter(a => a.archiveId !== delBtn.getAttribute('data-arc-del'));
+        saveArchives();
+        renderArchiveList();
+        showToast('Arsip dihapus');
+      }
+    });
+
+    // Help Modal
+    const modalHelp = document.getElementById('modal-help');
+    document.getElementById('btn-help-commands').addEventListener('click', () => modalHelp.classList.remove('hidden'));
+    document.getElementById('btn-close-help').addEventListener('click', () => modalHelp.classList.add('hidden'));
+    modalHelp.addEventListener('click', (e) => { if (e.target === modalHelp) modalHelp.classList.add('hidden'); });
+
+    // CSV Export
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const m = computeMetrics();
+      const rows = [
+        ['LAPORAN PERJALANAN NGAMPAS', state.params.produk, state.params.rute, state.params.tanggal],
+        ['Total Omzet', m.totalOmzet, 'Gaji Bersih Tim', m.totalGajiBersih],
+        ['Sisa Cash di Tangan', m.sisaCashDiTangan, 'Setor ke Kantor', m.totalSetorKantor],
+        [],
+        ['PENJUALAN', 'Pembeli', 'Qty', 'Modal', 'Jual', 'Total Jual', 'Laba', 'Bayar'],
+        ...state.sales.map((s, i) => [i + 1, s.pembeli, s.qty, s.modal, s.jual, s.qty * s.jual, s.qty * (s.jual - s.modal), s.bayar]),
+        [],
+        ['PENGELUARAN', 'Tanggal', 'Kategori', 'Keterangan', 'Ditanggung', 'Jumlah'],
+        ...state.expenses.map((e, i) => [i + 1, e.tanggal, e.kategori, e.keterangan, e.ditanggung, e.jumlah]),
+        [],
+        ['BAYAR HUTANG', 'Tanggal', 'Toko', 'Keterangan', 'Metode', 'Jumlah'],
+        ...state.debts.map((d, i) => [i + 1, d.tanggal, d.toko, d.keterangan, d.metode, d.jumlah])
+      ];
+      const csv = rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const fileName = `Laporan_Ngampas_${state.params.tanggal}.csv`;
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      triggerBlobOrShareDownload(blob, fileName, 'File CSV diunduh');
+    });
+
+    document.getElementById('trip-custom-notes').addEventListener('input', (e) => {
+      state.notes = e.target.value;
+      saveState();
+    });
+
+    /* ================= 8. MANUAL INPUT MODE & FORMS ================= */
+    function switchInputMode(mode) {
+      const isChat = mode === 'chat';
+      document.getElementById('input-view-chat').classList.toggle('hidden', !isChat);
+      document.getElementById('input-view-manual').classList.toggle('hidden', isChat);
+      document.getElementById('btn-help-commands').classList.toggle('hidden', !isChat);
+      document.getElementById('btn-clear-chat').classList.toggle('hidden', !isChat);
+
+      const chatBtn = document.getElementById('mode-btn-chat');
+      const manBtn = document.getElementById('mode-btn-manual');
+      chatBtn.classList.toggle('bg-white', isChat);
+      chatBtn.classList.toggle('text-indigo-700', isChat);
+      chatBtn.classList.toggle('shadow-sm', isChat);
+      chatBtn.classList.toggle('text-slate-600', !isChat);
+
+      manBtn.classList.toggle('bg-white', !isChat);
+      manBtn.classList.toggle('text-indigo-700', !isChat);
+      manBtn.classList.toggle('shadow-sm', !isChat);
+      manBtn.classList.toggle('text-slate-600', isChat);
+    }
+
+    function switchManualTab(tab) {
+      document.querySelectorAll('.manual-tab').forEach(b => {
+        const active = b.getAttribute('data-manual-tab') === tab;
+        b.classList.toggle('bg-emerald-50', active && tab === 'sale');
+        b.classList.toggle('text-emerald-800', active && tab === 'sale');
+        b.classList.toggle('border-emerald-200', active && tab === 'sale');
+        b.classList.toggle('bg-rose-50', active && tab === 'expense');
+        b.classList.toggle('text-rose-800', active && tab === 'expense');
+        b.classList.toggle('border-rose-200', active && tab === 'expense');
+        b.classList.toggle('bg-indigo-50', active && tab === 'debt');
+        b.classList.toggle('text-indigo-800', active && tab === 'debt');
+        b.classList.toggle('border-indigo-200', active && tab === 'debt');
+        b.classList.toggle('text-slate-600', !active);
+        b.classList.toggle('border-transparent', !active);
+      });
+      document.getElementById('manual-form-sale').classList.toggle('hidden', tab !== 'sale');
+      document.getElementById('manual-form-expense').classList.toggle('hidden', tab !== 'expense');
+      document.getElementById('manual-form-debt').classList.toggle('hidden', tab !== 'debt');
+    }
+
+    function updateManualSalePreview() {
+      const qty = Number(document.getElementById('man-sale-qty').value) || 0;
+      const modal = Number(document.getElementById('man-sale-modal').value) || 0;
+      const jual = Number(document.getElementById('man-sale-jual').value) || 0;
+      const total = qty * jual;
+      const laba = total - (qty * modal);
+      document.getElementById('man-sale-preview').innerHTML = `
+        <span class="text-slate-600">Estimasi Total Jual & Laba:</span>
+        <span class="font-bold text-slate-900">${fmtRp(total)} <span class="text-emerald-700">(Laba ${fmtRp(laba)})</span></span>
+      `;
+    }
+
+    document.getElementById('mode-btn-chat').addEventListener('click', () => switchInputMode('chat'));
+    document.getElementById('mode-btn-manual').addEventListener('click', () => switchInputMode('manual'));
+
+    document.querySelectorAll('.manual-tab').forEach(btn => {
+      btn.addEventListener('click', () => switchManualTab(btn.getAttribute('data-manual-tab')));
+    });
+
+    document.querySelectorAll('[data-open-manual]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchInputMode('manual');
+        switchManualTab(btn.getAttribute('data-open-manual'));
+        if (window.innerWidth < 1024) {
+          mobileChatBtn.click();
+        }
+      });
+    });
+
+    ['man-sale-qty', 'man-sale-modal', 'man-sale-jual'].forEach(id => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        if (id !== 'man-sale-qty') e.target.dataset.dirty = '1';
+        updateManualSalePreview();
+      });
+    });
+
+    document.getElementById('manual-form-sale').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const pembeli = document.getElementById('man-sale-pembeli').value.trim();
+      const qty = Number(document.getElementById('man-sale-qty').value) || 1;
+      const modal = Number(document.getElementById('man-sale-modal').value) || 0;
+      const jual = Number(document.getElementById('man-sale-jual').value) || 0;
+      const bayar = document.getElementById('man-sale-bayar').value;
+      if (!pembeli) return;
+      state.sales.push({ id: uid('s'), pembeli, qty, modal, jual, bayar });
+      document.getElementById('man-sale-pembeli').value = '';
+      document.getElementById('man-sale-qty').value = 1;
+      saveState();
+      renderAll();
+      showToast(`Penjualan ${pembeli} (${qty} pcs) ditambahkan`);
+    });
+
+    document.getElementById('manual-form-expense').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const tanggal = document.getElementById('man-exp-tanggal').value || state.params.tanggal;
+      const kategori = document.getElementById('man-exp-kategori').value;
+      const keterangan = document.getElementById('man-exp-ket').value.trim();
+      const ditanggung = document.getElementById('man-exp-payer').value;
+      const jumlah = Number(document.getElementById('man-exp-jumlah').value) || 0;
+      if (!keterangan || jumlah <= 0) return;
+      state.expenses.push({ id: uid('e'), tanggal, kategori, keterangan, ditanggung, jumlah });
+      document.getElementById('man-exp-ket').value = '';
+      document.getElementById('man-exp-jumlah').value = '';
+      saveState();
+      renderAll();
+      showToast(`Pengeluaran "${keterangan}" ditambahkan`);
+    });
+
+    document.getElementById('manual-form-debt').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const tanggal = document.getElementById('man-debt-tanggal').value || state.params.tanggal;
+      const toko = document.getElementById('man-debt-toko').value.trim();
+      const keterangan = document.getElementById('man-debt-ket').value.trim() || 'Pelunasan hutang';
+      const metode = document.getElementById('man-debt-metode').value;
+      const jumlah = Number(document.getElementById('man-debt-jumlah').value) || 0;
+      if (!toko || jumlah <= 0) return;
+      state.debts.push({ id: uid('d'), tanggal, toko, keterangan, metode, jumlah });
+      document.getElementById('man-debt-toko').value = '';
+      document.getElementById('man-debt-jumlah').value = '';
+      saveState();
+      renderAll();
+      showToast(`Bayar hutang ${toko} (${fmtRp(jumlah)}) ditambahkan`);
+    });
+
+    // Init
+    renderAll();
+  </script>
+</body>
+</html>
