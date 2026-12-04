@@ -1,0 +1,8 @@
+{
+  "appId": "com.ngampasflow.app",
+  "appName": "NgampasFlow",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
